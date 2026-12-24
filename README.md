@@ -73,6 +73,10 @@ Include QAOA parameter search in the benchmark:
 
     qcore benchmark examples/triangle_maxcut.json --repeats 3 --iterations 5000 --include-qaoa --depth 1 --search-steps 32
 
+Run the end-to-end advanced research example:
+
+    python examples/advanced_experiments.py
+
 Successful CLI commands print JSON to standard output. Invalid files, malformed models, and invalid solver settings produce an explanatory message on standard error and a non-zero exit code.
 
 ## QUBO model and JSON format

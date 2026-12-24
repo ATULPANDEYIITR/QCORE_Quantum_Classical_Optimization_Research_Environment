@@ -2,27 +2,52 @@
 
 ## Current status
 
-**0.2 advanced research development in progress.**
+**0.2.0 advanced research implementation pushed to main; final CI run is queued.**
 
-## Completed for this cycle
+## Completed in 0.2
 
-- Verified the current main branch at 5f75d8f0af82499c2229d2187025ecb2dd509dda.
-- Rechecked the repository owner/push access and prior successful four-version CI.
-- Created backup-before-advanced-0-2 at the stable 0.1.x starting commit.
-- Inspected QUBO model, QAOA simulator, current classical solvers, result schemas, CLI, packaging, tests, README, and methodology.
+- Verified main and created backup-before-advanced-0-2 at the stable 0.1.x commit.
+- Added exact QUBO-to-Ising and Ising-to-QUBO transformations with explicit constant offsets.
+- Added weighted MaxCut and number-partitioning QUBO builders.
+- Added exact-cardinality penalty composition for selected named variables.
+- Added integer knapsack encoding with binary slack variables and a default penalty that dominates unit integer-weight violations under documented input assumptions.
+- Added reproducible finite-shot sampling from the full QAOA statevector distribution.
+- Added repeated-seed benchmarking for simulated annealing and optional QAOA, including exact references when feasible, gaps, aggregate energy statistics, measured runtimes, Python version, and platform.
+- Added CLI commands: convert, sample, and benchmark.
+- Added formulation, conversion, measurement, benchmark, and CLI regression tests.
+- Updated project version metadata and changelog to 0.2.0.
+- Rewrote README and updated architecture/methodology documentation.
+- Added examples/advanced_experiments.py and a dedicated CI smoke-test step.
+- Restored the Iterable typing import used by the MaxCut builder signature during final source review.
+- Kept runtime dependencies limited to the Python standard library.
 
-## Planned work
+## Key 0.2 commits
 
-- [ ] Add QUBO/Ising conversion with explicit energy offsets.
-- [ ] Add weighted MaxCut, number partitioning, cardinality penalty, and integer knapsack builders.
-- [ ] Add deterministic finite-shot QAOA measurement sampling.
-- [ ] Add repeated-seed solver benchmarking with exact references where feasible.
-- [ ] Extend CLI, examples, tests, and research documentation.
-- [ ] Run final Python 3.10–3.13 CI and update the plan.
+- eda7257 — Ising transforms and combinatorial QUBO builders.
+- 4f92daf — QAOA measurement sampling and experiment benchmarks.
+- a5cd8fc — advanced public API and CLI commands; package version 0.2.0.
+- 90e0972 — advanced README and research methodology documentation.
+- 5d043b1 — advanced experiment script and CI smoke test.
+- 660ca52 — restore MaxCut Iterable type annotation import.
 
-## Research constraints
+## Verification state
 
-- Keep QAOA outputs clearly labeled as classical statevector simulation.
-- Keep runtime dependencies in the Python standard library.
-- Make penalty assumptions, omitted constants, seeds, solver configurations, and performance measurements explicit.
-- Preserve the 0.1.x branch unchanged on backup-before-advanced-0-2.
+- Stable 0.1.x CI passed Python 3.10–3.13 before this development cycle.
+- New 0.2 test files cover Ising energy equivalence across every assignment of a small model, known MaxCut/partition/knapsack optima, cardinality, seeded sampling, benchmark references, and all added CLI commands.
+- Final 0.2 Actions run 51502839930 targets commit 660ca5214d030ec67f0f7b0d2b51ee21da08c6f8.
+- At the time of this update, GitHub reports that run as queued; no job has started. Therefore no 0.2 test or CI pass is claimed yet.
+- The local container does not have Ruff installed and DNS restrictions previously prevented package-index access, so GitHub Actions is the verification path for Ruff, packaging, and clean-checkout tests.
+
+## Research caveats
+
+- QAOA remains a classical statevector simulation and finite-shot pseudorandom sampling from its distribution.
+- QAOA and exact enumeration are exponential and have explicit size limits.
+- Formulation builders omit constants in some objectives; docs specify how to restore them.
+- Custom cardinality penalty sizes require problem-specific analysis.
+- Benchmark runtimes vary by machine and are not a general performance claim.
+
+## Remaining
+
+- [ ] Verify all jobs in the final Python 3.10–3.13 Actions run.
+- [ ] Fix any lint, test, build, or advanced-example failures found by that run.
+- [ ] Refresh this file and PLAN.md after CI reaches a terminal result.
