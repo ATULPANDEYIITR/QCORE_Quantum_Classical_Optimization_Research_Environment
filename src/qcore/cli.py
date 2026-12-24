@@ -7,6 +7,7 @@ import json
 import sys
 from collections.abc import Sequence
 
+from .annealing import solve_simulated_annealing
 from .benchmark import benchmark_solvers
 from .errors import QCOREError
 from .exact import solve_exact
@@ -14,7 +15,6 @@ from .io import load_qubo
 from .ising import qubo_to_ising
 from .qaoa import optimize_qaoa
 from .sampling import sample_qaoa_measurements
-from .annealing import solve_simulated_annealing
 
 
 def build_parser() -> argparse.ArgumentParser:

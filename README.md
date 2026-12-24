@@ -1,25 +1,26 @@
 # QCORE — Quantum-Classical Optimization Research Environment
 
-QCORE is a reproducible Python research toolkit for quadratic unconstrained binary optimization (QUBO). It offers a transparent exact baseline, a seeded simulated-annealing heuristic, and a small-instance Quantum Approximate Optimization Algorithm (QAOA) statevector simulator. The same named-variable problem format is used across all solvers so results can be compared consistently.
+QCORE is a reproducible Python research toolkit for quadratic unconstrained binary optimization (QUBO). It provides classical baselines, combinatorial-problem encoders, exact QUBO/Ising conversion, a small-instance Quantum Approximate Optimization Algorithm (QAOA) statevector simulator, finite-shot sampling, and repeatable solver experiments.
 
-> **Research scope:** QAOA is simulated classically with a statevector. QCORE does not submit circuits to quantum hardware and does not claim quantum advantage. Statevector memory grows exponentially with the number of variables; use the QAOA simulator only for small experiments.
+> **Research scope:** QAOA is simulated classically with a statevector. QCORE does not submit circuits to quantum hardware, model physical noise, or claim quantum advantage. Statevector memory grows exponentially with the number of variables; use it only for small experiments.
 
 ## Capabilities
 
 - Validated named-variable QUBO models with linear and pairwise coefficients.
-- Exact enumeration for ground-truth results on small problems, with a configurable variable limit.
-- Seeded simulated annealing with a geometric cooling schedule and single-bit-flip moves.
-- A dependency-free statevector QAOA simulator with expected-energy evaluation and leading bitstring probabilities.
-- Seeded random parameter search followed by coordinate refinement for a reproducible QAOA baseline.
-- A command-line interface that accepts JSON and emits machine-readable JSON.
-- Automated tests and a Python 3.10–3.13 GitHub Actions quality matrix.
+- Exact enumeration for ground-truth results on small problems.
+- Seeded simulated annealing with a geometric cooling schedule.
+- QUBO-to-Ising and Ising-to-QUBO conversion with explicit constant offsets.
+- Problem builders for weighted MaxCut, number partitioning, exact-cardinality penalties, and integer knapsack.
+- Dependency-free QAOA statevector simulation and seeded parameter search.
+- Reproducible finite-shot sampling from the QAOA statevector probability distribution.
+- Multi-run solver benchmarking with measured runtimes and exact optimality gaps when feasible.
+- JSON CLI, Python API, automated tests, and Python 3.10–3.13 GitHub Actions CI.
 
-## Requirements
+## Requirements and installation
 
 - Python 3.10 or newer.
-- No runtime third-party dependencies. Development dependencies are pytest, Ruff, and build.
-
-## Installation
+- No third-party runtime dependencies.
+- Development dependencies: pytest, Ruff, and build.
 
     git clone https://github.com/ATULPANDEYIITR/QCORE_Quantum_Classical_Optimization_Research_Environment.git
     cd QCORE_Quantum_Classical_Optimization_Research_Environment
@@ -33,7 +34,7 @@ Activate the environment:
     # macOS / Linux
     source .venv/bin/activate
 
-Install the package and development tools:
+Install the package and developer tools:
 
     python -m pip install --upgrade pip
     python -m pip install -e ".[dev]"
@@ -48,22 +49,44 @@ Find its exact minimum:
 
     qcore solve examples/triangle_maxcut.json --algorithm exact
 
-Run reproducible simulated annealing:
+Run seeded simulated annealing:
 
     qcore solve examples/triangle_maxcut.json --algorithm anneal --iterations 10000 --seed 7
 
-Search QAOA parameters and inspect the leading output states:
+Optimize QAOA angles with the built-in parameter search:
 
     qcore solve examples/triangle_maxcut.json --algorithm qaoa --depth 1 --search-steps 64 --seed 7
 
-Every successful CLI command prints JSON to standard output. Invalid files, malformed models, and invalid solver settings produce an explanatory message on standard error and a non-zero exit code.
+Convert a QUBO file to an equivalent Ising representation:
 
-## Problem format
+    qcore convert examples/triangle_maxcut.json --format ising
 
-A problem document has exactly two top-level keys: variables and terms. Each term has one variable (a linear term) or two variables (a quadratic term) and a finite real coefficient.
+Sample 1,000 measurements from an explicitly supplied QAOA parameter vector:
+
+    qcore sample examples/triangle_maxcut.json --gammas 0.4 --betas 0.2 --shots 1000 --seed 7
+
+Run repeated annealing experiments and include a small-instance exact reference:
+
+    qcore benchmark examples/triangle_maxcut.json --repeats 5 --iterations 10000 --seed 7
+
+Include QAOA parameter search in the benchmark:
+
+    qcore benchmark examples/triangle_maxcut.json --repeats 3 --iterations 5000 --include-qaoa --depth 1 --search-steps 32
+
+Successful CLI commands print JSON to standard output. Invalid files, malformed models, and invalid solver settings produce an explanatory message on standard error and a non-zero exit code.
+
+## QUBO model and JSON format
+
+QCORE minimizes
+
+\[
+E(x)=\sum_i a_i x_i+\sum_{i<j}b_{ij}x_ix_j,\qquad x_i\in\{0,1\}.
+\]
+
+A problem document has exactly two top-level keys: variables and terms. Each term has one variable (linear) or two distinct variables (quadratic), plus a finite real coefficient.
 
     {
-      "variables": ["x0", "x1", "x2"],
+      "variables": ["x0", "x1"],
       "terms": [
         {"variables": ["x0"], "coefficient": -1.0},
         {"variables": ["x1"], "coefficient": -1.0},
@@ -71,82 +94,159 @@ A problem document has exactly two top-level keys: variables and terms. Each ter
       ]
     }
 
-QCORE minimizes the objective
+The variable order defines bitstring order and assignment output order. Reversed pair terms are canonicalized, duplicate coefficients are summed, and zero-valued combined terms are omitted. Unknown variables, duplicate variable names, malformed terms, non-finite coefficients, incomplete assignments, and JSON files larger than 5 MiB are rejected.
+
+## Advanced formulation builders
+
+All builders return the same QUBO model consumed by the existing solvers.
+
+### Weighted MaxCut
+
+    from qcore import max_cut_qubo, solve_exact
+
+    cut = max_cut_qubo(
+        [("a", "b", 1.0), ("b", "c", 2.0), ("a", "c", 1.5)],
+        nodes=("a", "b", "c"),
+    )
+    result = solve_exact(cut)
+
+The builder minimizes the negative weighted cut. Edge weights must be finite and non-negative. Self-loops are rejected. Isolated vertices can be declared through nodes.
+
+### Number partitioning
+
+    from qcore import number_partitioning_qubo
+
+    partition = number_partitioning_qubo([1, 2, 3, 7])
+
+The builder minimizes the squared difference between the two group sums. Its QUBO omits the additive constant total(numbers) squared divided by four, which does not affect the minimizing partition. Add that constant back when reconstructing the unshifted squared-difference objective.
+
+### Exact-cardinality penalty
+
+    from qcore import QUBO, add_cardinality_penalty
+
+    base = QUBO(
+        ("a", "b", "c"),
+        {("a", "a"): -8, ("b", "b"): -5, ("c", "c"): -2},
+    )
+    exactly_one = add_cardinality_penalty(base, target=1, penalty=20)
+
+The penalty is positive and finite. The caller must choose a coefficient large enough relative to the base objective's range to enforce the intended constraint. The additive constant penalty times target squared is omitted; the optimizer's minimizing assignment is unchanged.
+
+### Integer 0/1 knapsack
+
+    from qcore import knapsack_qubo, solve_exact
+
+    knapsack = knapsack_qubo(
+        weights={"book": 2, "lamp": 3, "chair": 4},
+        values={"book": 3, "lamp": 4, "chair": 5},
+        capacity=5,
+    )
+    result = solve_exact(knapsack)
+
+Weights and capacity must be non-negative integers; values must be finite and non-negative. Item variables keep the item names. Binary slack variables are named "__qcore_slack_0", "__qcore_slack_1", and so on. The default penalty is greater than the sum of item values, which dominates a unit integer-weight violation under these input assumptions. A user-supplied penalty must also exceed the sum of item values. The constant penalty times capacity squared is omitted from reported QUBO energy.
+
+## QUBO and Ising conversion
+
+QCORE uses the mapping
 
 \[
-E(x) = \sum_i a_i x_i + \sum_{i<j} b_{ij}x_ix_j, \qquad x_i\in\{0,1\}.
+s_i=1-2x_i,\qquad x_i\in\{0,1\},\quad s_i\in\{-1,+1\}.
 \]
 
-The variable order in the JSON document defines the bitstring order and assignment output order. Reversed pair terms are canonicalized; duplicate coefficients are summed. Zero-valued combined terms are omitted. Missing variables, duplicate variable names, malformed terms, non-finite coefficients, and incomplete assignments are rejected. Input problem documents are limited to 5 MiB.
+The Ising objective is represented as
+
+\[
+E(s)=c+\sum_i h_i s_i+\sum_{i<j}J_{ij}s_is_j.
+\]
+
+    from qcore import QUBO, qubo_to_ising, ising_to_qubo
+
+    model = QUBO(("x", "y"), {("x", "x"): -1, ("y", "y"): 0.5, ("x", "y"): 2})
+    ising = qubo_to_ising(model)
+    restored, constant_offset = ising_to_qubo(ising)
+
+The qubo_to_ising function preserves absolute energies. The ising_to_qubo function returns both a QUBO and an additive constant offset because the QUBO class intentionally has no constant-term field. The identity is ising.evaluate(spins) equals restored.evaluate(bits) plus constant_offset.
+
+## QAOA simulation and sampling
+
+The simulate_qaoa function evaluates the exact small-instance statevector for explicit gamma and beta angles. The optimize_qaoa function uses seeded random parameter search followed by coordinate refinement. This search is heuristic and does not guarantee globally optimal angles.
+
+The sample_qaoa_measurements function draws seeded finite-shot bitstrings from the statevector distribution. It reports counts, empirical frequencies, sample mean energy, theoretical expected energy, and best observed assignment. This sampling is still classical: it does not represent device noise, readout error, or hardware measurements.
+
+The statevector stores \(2^n\) complex amplitudes. The QAOA optimizer defaults to 14 qubits; the simulator defaults to 16 qubits. These are safety limits, not runtime guarantees.
+
+## Reproducible experiment benchmarking
+
+The benchmark_solvers function runs simulated annealing across consecutive seeds and can optionally include QAOA parameter searches. If the model is within the configured exact limit, it computes an exhaustive reference and reports optimality gaps and exact-success rates.
+
+Benchmark output records each seed, objective kind, energy, evaluation count, measured elapsed time, Python version, and platform. Annealing reports a best-assignment energy; QAOA reports expected energy. Runtimes are machine-specific observations, not portable performance claims. Repeat experiments on the same environment, retain the full problem and configuration, and avoid interpreting a small timing difference as a general speedup.
+
+The default benchmark exact-reference limit is 18 variables, capped at 22 by the API. The benchmark QAOA limit defaults to 12 qubits and is capped at 16.
 
 ## Python API
 
-    from qcore import QUBO, solve_exact, solve_simulated_annealing, optimize_qaoa
+    from qcore import (
+        QUBO,
+        benchmark_solvers,
+        optimize_qaoa,
+        sample_qaoa_measurements,
+        solve_exact,
+        solve_simulated_annealing,
+    )
 
     problem = QUBO(
         variables=("a", "b"),
-        terms={
-            ("a", "a"): -1.0,
-            ("b", "b"): -1.0,
-            ("a", "b"): 2.0,
-        },
+        terms={("a", "a"): -1.0, ("b", "b"): -1.0, ("a", "b"): 2.0},
     )
 
     exact = solve_exact(problem)
     annealed = solve_simulated_annealing(problem, iterations=5000, seed=17)
     qaoa = optimize_qaoa(problem, depth=1, search_steps=32, seed=17)
+    samples = sample_qaoa_measurements(problem, qaoa.gammas, qaoa.betas, shots=1000, seed=17)
+    benchmark = benchmark_solvers(problem, repeats=3, seed=17, include_qaoa=True)
 
     print(exact.to_dict())
     print(annealed.to_dict())
     print(qaoa.to_dict())
-
-Use QUBO.from_dict() and QUBO.to_dict() to load or serialize JSON-compatible model data. simulate_qaoa() accepts explicit gamma and beta angle sequences; optimize_qaoa() searches for low expected-energy parameters using a seeded heuristic.
-
-## Algorithms and limits
-
-| Method | Objective | Cost profile | Interpretation |
-|---|---|---|---|
-| Exact enumeration | Global minimum | Exponential in variables | Ground-truth baseline for small instances |
-| Simulated annealing | Best assignment found | Iterations × model terms | Heuristic; no global-optimum guarantee |
-| QAOA statevector | Expected energy and output distribution | Exponential statevector; proportional to depth and qubits | Classical simulation of a parameterized quantum circuit |
-
-The exact solver defaults to a maximum of 22 variables. The QAOA parameter-search helper defaults to 14 qubits, and the simulator defaults to 16 qubits. These are safety limits, not performance guarantees. Raise them only after considering memory and runtime. The QAOA optimizer performs seeded random search and coordinate refinement; it does not guarantee globally optimal angles. See the architecture and methodology notes for conventions and caveats.
+    print(samples.to_dict())
+    print(benchmark)
 
 ## Development and verification
 
-    ruff check src tests main.py
+    ruff check src tests
     pytest
     python -m build
 
-The GitHub Actions workflow runs linting, tests, package builds, and a CLI smoke test on Python 3.10, 3.11, 3.12, and 3.13. A clean environment can reproduce the project using the installation steps above.
+The GitHub Actions workflow runs linting, tests, package builds, and CLI smoke tests on Python 3.10, 3.11, 3.12, and 3.13.
 
-## Configuration
+## Configuration and deployment
 
-QCORE has no required environment variables, external services, API keys, or database. Solver configuration is passed explicitly through Python arguments or CLI flags. No .env file is required.
+QCORE has no required environment variables, API keys, database, or external service. Solver settings are passed explicitly through Python arguments or CLI flags. QCORE is a Python package and command-line research tool; there is no hosted web service or deployment URL in this repository.
 
 ## Architecture
 
-- **src/qcore/model.py** — validated QUBO representation and objective evaluation.
-- **src/qcore/exact.py** — deterministic exhaustive baseline.
-- **src/qcore/annealing.py** — seeded classical heuristic.
-- **src/qcore/qaoa.py** — statevector simulation and deterministic parameter search.
-- **src/qcore/cli.py** — JSON-oriented command-line interface.
-- **tests/** — model, solver, and CLI regression coverage.
-
-## Deployment
-
-QCORE is a Python package and command-line research tool. It has no web server, hosted frontend, or deployment target in this repository. Install it into an environment and run the qcore command locally or from an appropriately provisioned research job. No paid service is required.
+- src/qcore/model.py — validated QUBO representation and objective evaluation.
+- src/qcore/problems.py — combinatorial QUBO formulation builders.
+- src/qcore/ising.py — QUBO/Ising conversions and offsets.
+- src/qcore/exact.py — deterministic exhaustive baseline.
+- src/qcore/annealing.py — seeded classical heuristic.
+- src/qcore/qaoa.py — statevector simulation and parameter search.
+- src/qcore/sampling.py — finite-shot classical sampling.
+- src/qcore/benchmark.py — repeated solver experiments and summaries.
+- src/qcore/cli.py — JSON-oriented command-line interface.
+- tests/ — model, formulation, solver, sampling, benchmark, and CLI regression coverage.
 
 ## Troubleshooting
 
-- **qcore is not found:** activate the virtual environment and run python -m pip install -e ".[dev]"; alternatively use python -m qcore.
-- **Invalid JSON or model error:** check that the input is UTF-8 JSON with exactly variables and terms, that each term has one or two declared variable names, and that coefficients are finite numbers.
-- **Exact solver size error:** exact enumeration is exponential. Use simulated annealing or reduce the instance for an exact baseline.
-- **QAOA statevector size error:** reduce the variable count or use a classical solver. Statevector simulation scales exponentially in memory.
-- **Different stochastic results:** pass the same integer seed and solver configuration. Reproducibility is deterministic for the same Python implementation and inputs; it is not a promise of cross-version floating-point identity.
+- qcore is not found: activate the virtual environment and run python -m pip install -e ".[dev]"; alternatively use python -m qcore.
+- Invalid JSON or model error: check that the input is UTF-8 JSON with exactly variables and terms, and that each term refers to declared variables.
+- Exact solver size error: exact enumeration is exponential. Use simulated annealing or reduce the model.
+- QAOA statevector size error: reduce the variable count or use a classical solver.
+- Knapsack penalty error: the penalty must exceed the sum of item values. Use non-negative integer weights and capacity.
+- Different stochastic results: pass the same integer seed and solver configuration. Wall-clock timings remain variable.
 
 ## Research integrity
 
-Record the problem document, solver name, solver configuration, seed, Python version, and QCORE revision with every experiment. Compare heuristic results with exact solutions whenever the instance is small enough. Do not interpret simulator output as quantum-hardware measurement or evidence of quantum speedup.
+Record the exact QUBO document, content hash, QCORE revision, Python version, solver, parameters, random seed, size limits, and all raw results. Compare heuristic solutions with exact optima whenever feasible. Distinguish best observed assignment energies from expected QAOA energies. Do not report local statevector samples as physical device measurements or evidence of quantum speedup.
 
 See CHANGELOG.md, PLAN.md, PROGRESS.md, and SECURITY.md.

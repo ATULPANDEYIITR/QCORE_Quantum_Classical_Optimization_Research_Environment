@@ -2,6 +2,23 @@
 
 All notable changes to QCORE are recorded here.
 
+## [0.2.0] - 2026-12-24
+
+### Added
+
+- Exact QUBO-to-Ising and Ising-to-QUBO transformations with explicit constant offsets.
+- Weighted MaxCut, number partitioning, cardinality-penalty, and integer-knapsack QUBO builders.
+- Seeded finite-shot sampling from QAOA statevector probabilities.
+- Repeated-seed solver benchmarking with optional QAOA runs, exact reference gaps, runtime statistics, and environment metadata.
+- CLI commands for Ising conversion, QAOA measurement sampling, and solver benchmarking.
+- Formulation, conversion, sampling, benchmark, and CLI regression tests.
+
+### Research notes
+
+- QAOA remains a classical statevector simulation; no quantum hardware, device noise, or quantum advantage claim is introduced.
+- Formulation builders document omitted additive constants and the conditions behind penalty dominance.
+- Benchmark elapsed times are measured observations and are machine-specific.
+
 ## [0.1.0] - 2026-12-24
 
 ### Added
