@@ -1,7 +1,7 @@
 """Compatibility entry point for running QCORE from a source checkout."""
 
-from qcore.cli import main
+import qcore.cli
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(qcore.cli.main())

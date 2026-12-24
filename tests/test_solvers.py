@@ -1,11 +1,11 @@
 import pytest
 
 from qcore import (
+    SolverConfigurationError,
     optimize_qaoa,
     simulate_qaoa,
     solve_exact,
     solve_simulated_annealing,
-    SolverConfigurationError,
 )
 
 
