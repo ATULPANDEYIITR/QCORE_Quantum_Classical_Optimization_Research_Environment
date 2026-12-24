@@ -1,10 +1,7 @@
-"""
-QCORE_Quantum_Classical_Optimization_Research_Environment
-"""
+"""Compatibility entry point for running QCORE from a source checkout."""
 
-def main():
-    print("Project initialized successfully.")
+from qcore.cli import main
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

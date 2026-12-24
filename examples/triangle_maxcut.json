@@ -1,0 +1,11 @@
+{
+  "variables": ["a", "b", "c"],
+  "terms": [
+    {"variables": ["a"], "coefficient": -2},
+    {"variables": ["b"], "coefficient": -2},
+    {"variables": ["c"], "coefficient": -2},
+    {"variables": ["a", "b"], "coefficient": 2},
+    {"variables": ["a", "c"], "coefficient": 2},
+    {"variables": ["b", "c"], "coefficient": 2}
+  ]
+}
