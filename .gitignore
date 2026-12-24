@@ -12,6 +12,7 @@ Thumbs.db
 # Environment files
 .env
 .env.*
+!.env.example
 
 # Python
 .venv/
@@ -22,6 +23,7 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .coverage
+.coverage.*
 htmlcov/
 *.egg-info/
 dist/
