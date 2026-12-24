@@ -39,3 +39,5 @@ jobs:
         run: python -m build
       - name: Smoke-test installed CLI
         run: qcore validate examples/triangle_maxcut.json
+      - name: Run advanced research example
+        run: python examples/advanced_experiments.py
