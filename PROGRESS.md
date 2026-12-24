@@ -2,40 +2,42 @@
 
 ## Current status
 
-**In progress — core implementation and repository hardening.**
+**Implementation complete; final CI verification in progress.**
 
 ## Completed
 
-- Verified the connected GitHub identity is the repository owner and has push/admin permissions.
-- Confirmed default branch is main; it is not protected and has no rulesets.
-- Created backup-before-agent branch at the original commit 91ef5159be55318eccfc389f5c28dd88edb5f289.
-- Inspected the complete tracked tree, README, Python entry point, requirements, ignore rules, test file, commit history, issues, pull requests, releases, and Actions runs.
-- Recorded the baseline: two commits; initialization-only application; one placeholder test; no dependencies, CI workflows, issues, pull requests, or releases.
-- Added a delivery plan and definition-of-done checklist in PLAN.md.
+- Verified repository ownership and push/admin access for the connected GitHub account.
+- Confirmed default branch main is unprotected and has no repository rulesets.
+- Preserved the starting state on branch backup-before-agent at commit 91ef5159be55318eccfc389f5c28dd88edb5f289.
+- Inspected all starting files, the complete Git tree, README, Python entry point, requirements, tests, ignore rules, commit history, issues, pull requests, releases, and Actions configuration/runs.
+- Added PLAN.md with prioritized milestones, decisions, and definition-of-done checklist.
+- Implemented validated QUBO modelling, deterministic exact enumeration, seeded simulated annealing, a pure-Python QAOA statevector simulator, seeded parameter search, and a JSON CLI.
+- Added model, solver, and CLI test coverage; removed the placeholder assert-True test.
+- Added Python package metadata, development tooling, and GitHub Actions CI for Python 3.10–3.13.
+- Added the triangle MaxCut example, full README, architecture and methodology notes, changelog, and security policy.
+- Local verification with Python 3.13.5 and pytest 9.0.2: **17 tests passed**; compileall passed; CLI validation and all three solver smoke tests passed.
+- Built a wheel using the configured setuptools build backend, installed it into a clean target directory, and passed the installed CLI smoke test.
+- Inspected the first Actions failure and fixed the reported Ruff import-order findings without disabling lint checks. A subsequent CI run is being inspected now.
 
-## Baseline limitations
+## Baseline and execution limitations
 
-- The connected GitHub integration can inspect and commit files but does not expose a local shell, clone, package installer, Python interpreter, or deployment runtime. Baseline execution and a fresh local clone cannot be truthfully reported as performed here.
-- The integration supports branch creation and fast-forward ref updates, but not Git tag-object creation. The pre-change state is preserved on backup-before-agent; no tag is claimed.
-- There is no existing hosting or deployment configuration. QCORE is a Python CLI/library, so no live URL is applicable.
+- The starting repository contained only an initialization print statement, an empty requirements file, and one placeholder test.
+- The container has a working local shell and Python runtime, but DNS resolution for github.com and the package index fails. Therefore a normal local Git clone and external pip installation are unavailable. Source files were assembled in an isolated local workspace and tested there; GitHub Actions performs a clean checkout of the committed repository.
+- Ruff and the build frontend are not locally installed because the package index cannot be reached. Ruff and build are installed by GitHub Actions.
+- The GitHub integration supports branch creation and fast-forward ref updates but does not expose Git tag-object or release creation. The original state is preserved on backup-before-agent; no backup tag or release is claimed.
+- QCORE is a Python library/CLI and has no web service or hosting configuration. No live deployment URL is applicable.
 
 ## Decisions
 
-- Keep the application as a Python research library/CLI; no unrelated frontend.
+- Keep QCORE as a research library/CLI; no unrelated frontend.
 - Use only the Python standard library at runtime.
-- Explicitly label the statevector QAOA implementation as an educational small-instance simulator, not quantum hardware execution or evidence of quantum advantage.
-- Keep stochastic optimization reproducible with explicit seeds.
-- Avoid adding an empty or unused env example file; there are no environment variables or credentials.
+- Treat QAOA as classical statevector simulation, not quantum hardware execution or evidence of quantum advantage.
+- Keep stochastic algorithms seeded and include solver configuration in result metadata.
+- Do not add an empty .env.example file: the application has no environment variables, credentials, or service configuration.
+- Do not add or change a license.
 
-## Pending
+## Remaining checks
 
-- [ ] Implement QUBO model, exact solver, simulated annealing, QAOA statevector simulator, and parameter search.
-- [ ] Add CLI, package metadata, example problem, and meaningful test coverage.
-- [ ] Add CI for linting, testing, and package build.
-- [ ] Complete README and algorithm/architecture/methodology docs; add changelog and security guidance.
-- [ ] Review all changes for secrets and consistency; verify committed files and Actions status.
-- [ ] Mark each definition-of-done item based only on evidence available.
-
-## Next steps
-
-Continue with the core package, then developer experience and CI, followed by documentation and final remote verification.
+- [ ] Confirm the current GitHub Actions run passes on Python 3.10, 3.11, 3.12, and 3.13.
+- [ ] Complete final remote tree, branch, backup, and release/tag verification.
+- [ ] Update PLAN.md definition-of-done checkboxes from verified evidence.
