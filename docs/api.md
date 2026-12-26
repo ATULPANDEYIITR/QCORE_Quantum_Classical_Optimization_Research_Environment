@@ -57,6 +57,7 @@ Algorithms are `exact`, `anneal`, and `qaoa`. The response contains a result plu
 - Sampling: maximum 100,000 shots per API request.
 - Benchmark: maximum 10 repeats, 32 QAOA search steps, depth 3, and 1,000,000 annealing iterations per repeat.
 - Experiment listing: maximum page size 100.
+- Simultaneous CPU-heavy jobs: one by default, configurable from one to four with `QCORE_MAX_CONCURRENT_JOBS`. Excess jobs return HTTP 429 with a `Retry-After` header.
 
 JSON API bodies reject duplicate object keys and non-standard NaN/Infinity constants. Request bodies are streamed with a size cap before FastAPI model validation. Invalid JSON returns HTTP 400. Duplicate JSON object keys and non-standard NaN/Infinity tokens are rejected before model parsing. JSON bodies are streamed with a hard size cap. Invalid JSON returns HTTP 400. Invalid requests return structured HTTP 422 responses. Oversized requests return HTTP 413. Missing records return HTTP 404. Requests without a required bearer token return HTTP 401.
 
