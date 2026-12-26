@@ -5,15 +5,16 @@ from __future__ import annotations
 import json
 import os
 import secrets
-from hashlib import sha256
 import sys
 import time
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.routing import APIRoute
 
 from qcore import (
     __version__,
@@ -32,6 +33,45 @@ from .schemas import BenchmarkRequest, ProblemRequest, SampleRequest, SolveReque
 
 MAX_PROBLEM_BYTES = 5 * 1024 * 1024
 STATIC_DIR = Path(__file__).with_name("static")
+
+
+def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Reject ambiguous duplicate keys at the HTTP JSON boundary."""
+
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON object key: {key!r}")
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"non-standard JSON numeric constant: {value}")
+
+
+class StrictJSONRoute(APIRoute):
+    """Validate raw JSON before FastAPI/Pydantic parses a request body."""
+
+    def get_route_handler(self):
+        original_handler = super().get_route_handler()
+
+        async def strict_handler(request: Request):
+            if request.method in {"POST", "PUT", "PATCH"} and request.headers.get(
+                "content-type", ""
+            ).startswith("application/json"):
+                raw = await request.body()
+                try:
+                    json.loads(
+                        raw,
+                        object_pairs_hook=_unique_json_object,
+                        parse_constant=_reject_json_constant,
+                    )
+                except (ValueError, UnicodeError) as exc:
+                    raise HTTPException(status_code=400, detail=str(exc)) from exc
+            return await original_handler(request)
+
+        return strict_handler
 
 
 def _model_from_payload(payload: dict[str, Any]) -> QUBO:
@@ -88,6 +128,7 @@ def create_app(
         redoc_url=None,
         openapi_url="/api/openapi.json",
     )
+    application.router.route_class = StrictJSONRoute
     application.state.experiment_store = store
     application.state.api_token_required = bool(token)
 
@@ -128,12 +169,19 @@ def create_app(
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "no-referrer")
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-        response.headers.setdefault(
-            "Content-Security-Policy",
+        content_policy = (
             "default-src 'self'; script-src 'self'; style-src 'self'; "
             "img-src 'self' data:; connect-src 'self'; object-src 'none'; "
-            "base-uri 'self'; frame-ancestors 'none'",
+            "base-uri 'self'; frame-ancestors 'none'"
         )
+        if path == "/api/docs":
+            content_policy = (
+                "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+                "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+                "img-src 'self' data: https://fastapi.tiangolo.com; connect-src 'self'; "
+                "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+            )
+        response.headers.setdefault("Content-Security-Policy", content_policy)
         if path.startswith("/api/") or path == "/":
             response.headers.setdefault("Cache-Control", "no-store")
         return response
