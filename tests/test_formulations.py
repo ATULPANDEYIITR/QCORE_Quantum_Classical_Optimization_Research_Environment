@@ -3,8 +3,8 @@ import itertools
 import pytest
 
 from qcore import (
-    IsingModel,
     QUBO,
+    IsingModel,
     add_cardinality_penalty,
     ising_to_qubo,
     knapsack_qubo,
