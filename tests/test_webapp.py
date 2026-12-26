@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import json
+import sqlite3
+
 from fastapi.testclient import TestClient
 
 from qcore.webapp.app import create_app
+from qcore.webapp.database import ExperimentStore
 from qcore.webapp.server import _is_loopback, run
 
 PROBLEM = {
@@ -247,3 +251,79 @@ def test_experiment_listing_filters_and_paginates(tmp_path) -> None:
         page = client.get("/api/v1/experiments", params={"limit": 1, "offset": 1})
         assert page.status_code == 200
         assert len(page.json()["items"]) == 1
+
+
+def test_legacy_database_migrates_and_keeps_result_summary(tmp_path) -> None:
+    database = tmp_path / "legacy.sqlite3"
+    connection = sqlite3.connect(database)
+    connection.execute(
+        """
+        CREATE TABLE experiments (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            algorithm TEXT NOT NULL,
+            problem_sha256 TEXT NOT NULL,
+            problem_json TEXT NOT NULL,
+            configuration_json TEXT NOT NULL,
+            result_json TEXT NOT NULL,
+            runtime_seconds REAL NOT NULL,
+            qcore_version TEXT NOT NULL,
+            python_version TEXT NOT NULL
+        )
+        """
+    )
+    legacy_problem = json.dumps(PROBLEM, sort_keys=True, separators=(",", ":"))
+    connection.execute(
+        """
+        INSERT INTO experiments (
+            id, name, created_at, algorithm, problem_sha256, problem_json,
+            configuration_json, result_json, runtime_seconds, qcore_version, python_version
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            "legacy-record",
+            "Legacy experiment",
+            "2026-01-01T00:00:00+00:00",
+            "exact",
+            "a" * 64,
+            legacy_problem,
+            "{}",
+            json.dumps({"energy": -1.5, "evaluations": 4}),
+            0.002,
+            "0.2.0",
+            "3.12.0",
+        ),
+    )
+    connection.execute("PRAGMA user_version = 1")
+    connection.commit()
+    connection.close()
+
+    store = ExperimentStore(database)
+    listing = store.list()
+    assert listing["total"] == 1
+    assert listing["items"][0]["summary"] == {"energy": -1.5, "evaluations": 4}
+
+    connection = sqlite3.connect(database)
+    version = connection.execute("PRAGMA user_version").fetchone()[0]
+    columns = {
+        row[1] for row in connection.execute("PRAGMA table_info(experiments)").fetchall()
+    }
+    connection.close()
+    assert version == ExperimentStore.SCHEMA_VERSION
+    assert "result_summary_json" in columns
+
+
+def test_database_refuses_newer_schema_version(tmp_path) -> None:
+    database = tmp_path / "future.sqlite3"
+    connection = sqlite3.connect(database)
+    connection.execute(f"PRAGMA user_version = {ExperimentStore.SCHEMA_VERSION + 1}")
+    connection.commit()
+    connection.close()
+
+    try:
+        ExperimentStore(database)
+    except RuntimeError as exc:
+        assert "newer than supported" in str(exc)
+    else:
+        raise AssertionError("newer database schema must be rejected")
