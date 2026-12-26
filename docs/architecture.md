@@ -39,7 +39,7 @@ The mapping is s_i = 1 - 2*x_i. An Ising model stores named fields h_i, pair cou
 ## Solver boundaries
 
 - Exact enumeration visits every bitstring in deterministic order and is the reference baseline for small models.
-- Simulated annealing uses an exact local flip delta, a geometric temperature schedule, and a seeded pseudo-random generator.
+- Simulated annealing uses an exact local flip delta, a geometric temperature schedule, and a seeded pseudo-random generator. An immutable per-variable incidence index makes each flip delta proportional to that variable's incident terms rather than scanning the full model.
 - QAOA initializes a uniform statevector, applies diagonal cost phases, and applies the product-form X mixer.
 - Measurement sampling draws finite-shot bitstrings from the full statevector probability distribution using a seeded standard-library pseudo-random generator.
 - Benchmarking runs repeated seeded solvers, records per-run metrics, and computes exact gaps only when an exact reference is feasible.
