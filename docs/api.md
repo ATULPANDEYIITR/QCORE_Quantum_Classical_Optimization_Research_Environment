@@ -24,6 +24,7 @@ The health endpoint, static browser shell, and API documentation are accessible 
 | POST | `/api/v1/benchmark` | Run repeated solver experiments |
 | GET | `/api/v1/experiments` | List saved experiment summaries |
 | GET | `/api/v1/experiments/{id}` | Read an archived experiment |
+| GET | `/api/v1/experiments/{id}/export` | Download the full experiment JSON record |
 | DELETE | `/api/v1/experiments/{id}` | Delete an archived experiment |
 
 ## Solve request
@@ -53,7 +54,9 @@ Algorithms are `exact`, `anneal`, and `qaoa`. The response contains a result plu
 - Exact solver: API maximum 22 variables; browser default 20.
 - QAOA statevector: API maximum 14 qubits.
 - Sampling: maximum 100,000 shots per API request.
-- Benchmark: maximum 20 repeats and 1,000,000 annealing iterations per repeat.
+- Benchmark: maximum 10 repeats, 32 QAOA search steps, depth 3, and 1,000,000 annealing iterations per repeat.
 - Experiment listing: maximum page size 100.
 
-Invalid requests return structured HTTP 422 responses. Oversized requests return HTTP 413. Missing records return HTTP 404. Requests without a required bearer token return HTTP 401.
+JSON API bodies reject duplicate object keys and non-standard NaN/Infinity constants. Request bodies are streamed with a size cap before FastAPI model validation. Invalid JSON returns HTTP 400. Invalid requests return structured HTTP 422 responses. Oversized requests return HTTP 413. Missing records return HTTP 404. Requests without a required bearer token return HTTP 401.
+
+Experiment listing uses stored result summaries so paging does not load full result payloads. The detail and export routes return the complete archived record.
