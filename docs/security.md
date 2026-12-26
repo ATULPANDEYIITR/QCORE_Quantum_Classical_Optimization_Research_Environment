@@ -3,6 +3,7 @@
 ## Security boundaries
 
 - The supported default is a local-only service bound to loopback.
+- An explicit HTTP Host allowlist blocks unexpected host headers and common DNS-rebinding patterns; configure `QCORE_ALLOWED_HOSTS` for a controlled reverse-proxy hostname.
 - Non-loopback server binds require a `QCORE_API_TOKEN` with at least 32 characters.
 - Protected API and OpenAPI endpoints accept a bearer token using constant-time comparison.
 - The token is not written to the experiment database or included in URL parameters.
