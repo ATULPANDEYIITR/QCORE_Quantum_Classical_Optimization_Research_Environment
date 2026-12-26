@@ -15,6 +15,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from qcore import (
     __version__,
@@ -72,8 +73,9 @@ class StrictJSONRoute(APIRoute):
                 raw = bytes(body)
                 request._body = raw
                 try:
+                    document = raw.decode("utf-8")
                     json.loads(
-                        raw,
+                        document,
                         object_pairs_hook=_unique_json_object,
                         parse_constant=_reject_json_constant,
                     )
@@ -125,6 +127,7 @@ def _save_experiment(
 def create_app(
     database_path: str | Path | None = None,
     api_token: str | None = None,
+    allowed_hosts: list[str] | None = None,
 ) -> FastAPI:
     """Create an application instance; injectable storage and token support tests."""
 
@@ -142,6 +145,18 @@ def create_app(
         openapi_url="/api/openapi.json",
     )
     application.router.route_class = StrictJSONRoute
+    configured_hosts = allowed_hosts or [
+        item.strip()
+        for item in os.environ.get(
+            "QCORE_ALLOWED_HOSTS", "127.0.0.1,localhost,[::1]"
+        ).split(",")
+        if item.strip()
+    ]
+    application.add_middleware(
+        TrustedHostMiddleware,
+        allowed_hosts=configured_hosts,
+    )
+    application.state.allowed_hosts = configured_hosts
     application.state.experiment_store = store
     application.state.api_token_required = bool(token)
 
