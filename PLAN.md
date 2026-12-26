@@ -1,8 +1,24 @@
 # QCORE development plan
 
-## Current release
+## Current development release
 
-QCORE 0.2.0 expands the 0.1.x QUBO/QAOA baseline into a research toolkit with combinatorial problem encoders, QUBO/Ising conversion, finite-shot statevector sampling, and repeated solver experiments.
+QCORE 0.3.0 adds an optional local browser workbench and persistence layer while retaining the dependency-free QUBO solver core.
+
+## 0.3 application definition of done
+
+- [x] Preserve the QUBO solver API and keep web dependencies optional.
+- [x] Add responsive browser problem editor, model validation, solver selection, result viewer, QAOA finite-shot sampling, and benchmark controls.
+- [x] Add versioned FastAPI endpoints for validation, solve, conversion, sampling, benchmarking, and experiment management.
+- [x] Persist immutable experiment inputs, configuration, result, hash, and environment versions in SQLite.
+- [x] Add pagination, method filtering, record inspection, reload-to-lab, and JSON export.
+- [x] Enforce local-first binds, bearer-token requirements for non-loopback access, strict JSON parsing, and bounded request/solver settings.
+- [x] Add Dockerfile, loopback-only Compose configuration, persistent volume, health checks, and hardened container defaults.
+- [x] Document user workflows, API, configuration, security, backup, and deployment.
+- [ ] Pass latest Python 3.10–3.13 CI and Docker image build on the final branch head.
+- [ ] Review the container deployment on a clean machine with Docker Desktop or Docker Engine.
+- [ ] Decide separately whether to provision a hosted environment, domain, TLS, managed database, and per-user authentication.
+
+## 0.2 definition of done
 
 ## 0.2 definition of done
 
@@ -14,7 +30,7 @@ QCORE 0.2.0 expands the 0.1.x QUBO/QAOA baseline into a research toolkit with co
 - [x] Expose the advanced operations through the Python API and CLI.
 - [x] Add regression tests for conversions, problem builders, sampling, benchmarking, and CLI paths.
 - [x] Update README, architecture, methodology, changelog, and an end-to-end advanced workflow example.
-- [ ] Confirm final Python 3.10–3.13 GitHub Actions run passes after the last source commit. The latest main run (#16) failed on Ruff lint errors before tests started; follow-up work is tracked on engineering/sparse-flips-and-safe-input.
+- [x] Confirm Python 3.10–3.13 CI after the sparse evaluation and input hardening changes. Run 51908989138 passed all four jobs with 42 tests per version; application changes are tested by the 0.3 workflow.
 
 ## Delivered milestones
 
@@ -22,7 +38,7 @@ QCORE 0.2.0 expands the 0.1.x QUBO/QAOA baseline into a research toolkit with co
 2. **Mathematical model layer** — complete. Implemented Ising conversion and four problem formulation helpers.
 3. **Experiment layer** — complete. Implemented finite-shot sampling and seeded multi-run benchmarking.
 4. **Developer workflow** — complete. Added CLI subcommands convert, sample, and benchmark, plus a scripted advanced example.
-5. **Documentation and CI** — documentation complete; final CI verification is queued.
+5. **Documentation and CI** — 0.2 documentation complete; sparse evaluation and strict-input CI passed on Python 3.10–3.13.
 
 ## Research integrity and limits
 
@@ -33,12 +49,18 @@ QCORE 0.2.0 expands the 0.1.x QUBO/QAOA baseline into a research toolkit with co
 - Custom cardinality penalties are not universally safe; callers must choose a value appropriate to their base objective.
 - QAOA sampling is drawn from a classical statevector. It is not a noisy-device model or hardware execution.
 - Benchmark times are measured observations, not general performance claims; seed, Python version, platform, and configuration are recorded.
-- No external runtime dependencies, hosted service, secrets, paid infrastructure, or license changes are introduced.
+- The core QUBO solver has no third-party runtime dependencies. The optional browser app uses FastAPI and Uvicorn. No public hosted service, cloud credentials, paid infrastructure, or license changes are introduced.
 
 ## Verification record
 
 - Stable 0.1.x baseline: commit `5f75d8f0af82499c2229d2187025ecb2dd509dda`.
 - Stable 0.1.x backup: `backup-before-advanced-0-2`, verified at the stable commit above.
-- Current 0.2 source commit: `660ca5214d030ec67f0f7b0d2b51ee21da08c6f8`.
-- Current CI run: `51502839930`, triggered from the 0.2 source commit; GitHub reports the run as queued and has not assigned any matrix jobs yet.
-- No test count or CI pass is claimed for 0.2 until the queued run completes.
+- 0.2 source commit: `660ca5214d030ec67f0f7b0d2b51ee21da08c6f8`.
+- Sparse evaluation/input hardening workflow: [run 51908989138](https://github.com/ATULPANDEYIITR/QCORE_Quantum_Classical_Optimization_Research_Environment/actions/runs/51908989138), all four Python versions successful with 42 tests each.
+
+
+## Current 0.3 verification
+
+- Application and Docker implementation is on `engineering/sparse-flips-and-safe-input`.
+- CI and Docker build are pending for the latest branch head. No application test or Docker build pass is claimed until that workflow completes.
+- Hosted/public deployment is intentionally not claimed; the delivered deployment is local-first Docker Compose with a persistent SQLite volume.
