@@ -12,9 +12,12 @@ QCORE 0.3.0 adds an optional local browser workbench and persistence layer while
 - [x] Persist immutable experiment inputs, configuration, result, hash, and environment versions in SQLite.
 - [x] Add pagination, method filtering, record inspection, reload-to-lab, and JSON export.
 - [x] Enforce local-first binds, bearer-token requirements for non-loopback access, strict JSON parsing, and bounded request/solver settings.
-- [x] Add Dockerfile, loopback-only Compose configuration, persistent volume, health checks, and hardened container defaults.
+- [x] Add Dockerfile, loopback-only Compose configuration, persistent volume, health checks, resource ceilings, and hardened container defaults.
+- [x] Add Windows PowerShell deployment and online SQLite backup helpers.
+- [x] Enforce Host allowlisting and a bounded concurrent solver-job semaphore.
+- [x] Add CI checks for Compose configuration and live container HTTP/API smoke tests.
 - [x] Document user workflows, API, configuration, security, backup, and deployment.
-- [ ] Pass latest Python 3.10–3.13 CI and Docker image build on the final branch head.
+- [ ] Pass latest Python 3.10–3.13 CI, Compose validation, and live Docker runtime smoke test on the final branch head.
 - [ ] Review the container deployment on a clean machine with Docker Desktop or Docker Engine.
 - [ ] Decide separately whether to provision a hosted environment, domain, TLS, managed database, and per-user authentication.
 
