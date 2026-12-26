@@ -57,10 +57,20 @@ class StrictJSONRoute(APIRoute):
         original_handler = super().get_route_handler()
 
         async def strict_handler(request: Request):
-            if request.method in {"POST", "PUT", "PATCH"} and request.headers.get(
+            is_json_write = request.method in {"POST", "PUT", "PATCH"} and request.headers.get(
                 "content-type", ""
-            ).startswith("application/json"):
-                raw = await request.body()
+            ).lower().startswith("application/json")
+            if is_json_write:
+                body = bytearray()
+                async for chunk in request.stream():
+                    body.extend(chunk)
+                    if len(body) > MAX_PROBLEM_BYTES + 64 * 1024:
+                        raise HTTPException(
+                            status_code=413,
+                            detail="Request body exceeds the supported size limit",
+                        )
+                raw = bytes(body)
+                request._body = raw
                 try:
                     json.loads(
                         raw,
