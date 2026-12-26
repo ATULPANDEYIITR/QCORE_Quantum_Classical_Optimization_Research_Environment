@@ -14,7 +14,7 @@ QCORE 0.2.0 expands the 0.1.x QUBO/QAOA baseline into a research toolkit with co
 - [x] Expose the advanced operations through the Python API and CLI.
 - [x] Add regression tests for conversions, problem builders, sampling, benchmarking, and CLI paths.
 - [x] Update README, architecture, methodology, changelog, and an end-to-end advanced workflow example.
-- [ ] Confirm final Python 3.10–3.13 GitHub Actions run passes after the last source commit.
+- [ ] Confirm final Python 3.10–3.13 GitHub Actions run passes after the last source commit. The latest main run (#16) failed on Ruff lint errors before tests started; follow-up work is tracked on engineering/sparse-flips-and-safe-input.
 
 ## Delivered milestones
 
