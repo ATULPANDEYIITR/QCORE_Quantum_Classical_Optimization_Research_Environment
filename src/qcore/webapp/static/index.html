@@ -122,6 +122,11 @@
               <button class="button button-secondary" id="sample-button" type="button">Draw finite-shot samples</button>
             </div>
             <div class="field-row">
+              <label for="benchmark-repeats">Benchmark repeats</label>
+              <input id="benchmark-repeats" type="number" min="1" max="10" value="3">
+              <small>Used by the repeated-run benchmark action.</small>
+            </div>
+            <div class="field-row">
               <label for="seed">Random seed</label>
               <input id="seed" type="number" value="7" step="1">
               <small>Fixed seeds make stochastic runs reproducible.</small>
