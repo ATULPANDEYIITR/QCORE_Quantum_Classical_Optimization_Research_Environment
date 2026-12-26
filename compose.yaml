@@ -16,6 +16,8 @@ services:
       - "127.0.0.1:${QCORE_PORT:-8000}:8000"
     volumes:
       - qcore-data:/data
+    mem_limit: 2g
+    cpus: 2.0
     init: true
     read_only: true
     tmpfs:
