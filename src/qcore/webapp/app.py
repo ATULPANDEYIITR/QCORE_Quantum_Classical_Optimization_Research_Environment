@@ -6,6 +6,8 @@ import json
 import os
 import secrets
 import sys
+import threading
+from contextlib import contextmanager
 import time
 from hashlib import sha256
 from pathlib import Path
@@ -34,6 +36,22 @@ from .schemas import BenchmarkRequest, ProblemRequest, SampleRequest, SolveReque
 
 MAX_PROBLEM_BYTES = 5 * 1024 * 1024
 STATIC_DIR = Path(__file__).with_name("static")
+
+
+@contextmanager
+def _solver_slot(semaphore: threading.BoundedSemaphore):
+    """Reject excess CPU-heavy jobs instead of queuing unbounded work."""
+
+    if not semaphore.acquire(blocking=False):
+        raise HTTPException(
+            status_code=429,
+            detail="The solver is busy. Retry after the active experiment finishes.",
+            headers={"Retry-After": "2"},
+        )
+    try:
+        yield
+    finally:
+        semaphore.release()
 
 
 def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -128,6 +146,7 @@ def create_app(
     database_path: str | Path | None = None,
     api_token: str | None = None,
     allowed_hosts: list[str] | None = None,
+    max_concurrent_jobs: int | None = None,
 ) -> FastAPI:
     """Create an application instance; injectable storage and token support tests."""
 
@@ -135,6 +154,14 @@ def create_app(
     if token and len(token) < 32:
         raise ValueError("QCORE_API_TOKEN must contain at least 32 characters")
     store = ExperimentStore(database_path)
+    configured_jobs = (
+        max_concurrent_jobs
+        if max_concurrent_jobs is not None
+        else int(os.environ.get("QCORE_MAX_CONCURRENT_JOBS", "1"))
+    )
+    if not 1 <= configured_jobs <= 4:
+        raise ValueError("QCORE_MAX_CONCURRENT_JOBS must be between 1 and 4")
+    solver_slots = threading.BoundedSemaphore(configured_jobs)
 
     application = FastAPI(
         title="QCORE Research Workbench",
@@ -157,6 +184,8 @@ def create_app(
         allowed_hosts=configured_hosts,
     )
     application.state.allowed_hosts = configured_hosts
+    application.state.solver_slots = solver_slots
+    application.state.max_concurrent_jobs = configured_jobs
     application.state.experiment_store = store
     application.state.api_token_required = bool(token)
 
@@ -236,6 +265,7 @@ def create_app(
             "version": __version__,
             "storage": "sqlite",
             "authentication_required": bool(token),
+            "max_concurrent_jobs": configured_jobs,
         }
 
     @application.post("/api/v1/validate", tags=["problems"])
@@ -265,26 +295,27 @@ def create_app(
         configuration = request.dict(exclude={"problem", "name"})
         started = time.perf_counter()
         try:
-            if request.algorithm == "exact":
-                result_object = solve_exact(model, max_variables=request.max_variables)
-            elif request.algorithm == "anneal":
-                result_object = solve_simulated_annealing(
-                    model,
-                    iterations=request.iterations,
-                    start_temperature=request.start_temperature,
-                    end_temperature=request.end_temperature,
-                    seed=request.seed,
-                )
-            else:
-                result_object = optimize_qaoa(
-                    model,
-                    depth=request.depth,
-                    search_steps=request.search_steps,
-                    seed=request.seed,
-                    max_qubits=request.max_qubits,
-                    top_k=request.top_k,
-                )
-            result = result_object.to_dict()
+            with _solver_slot(solver_slots):
+                if request.algorithm == "exact":
+                    result_object = solve_exact(model, max_variables=request.max_variables)
+                elif request.algorithm == "anneal":
+                    result_object = solve_simulated_annealing(
+                        model,
+                        iterations=request.iterations,
+                        start_temperature=request.start_temperature,
+                        end_temperature=request.end_temperature,
+                        seed=request.seed,
+                    )
+                else:
+                    result_object = optimize_qaoa(
+                        model,
+                        depth=request.depth,
+                        search_steps=request.search_steps,
+                        seed=request.seed,
+                        max_qubits=request.max_qubits,
+                        top_k=request.top_k,
+                    )
+                result = result_object.to_dict()
         except (QCOREError, ValueError, OverflowError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -320,15 +351,16 @@ def create_app(
         configuration = request.dict(exclude={"problem", "name"})
         started = time.perf_counter()
         try:
-            sampled = sample_qaoa_measurements(
-                model,
-                request.gammas,
-                request.betas,
-                shots=request.shots,
-                seed=request.seed,
-                max_qubits=request.max_qubits,
-            )
-            result = sampled.to_dict()
+            with _solver_slot(solver_slots):
+                sampled = sample_qaoa_measurements(
+                    model,
+                    request.gammas,
+                    request.betas,
+                    shots=request.shots,
+                    seed=request.seed,
+                    max_qubits=request.max_qubits,
+                )
+                result = sampled.to_dict()
         except (QCOREError, ValueError, OverflowError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -350,17 +382,18 @@ def create_app(
         configuration = request.dict(exclude={"problem", "name"})
         started = time.perf_counter()
         try:
-            result = benchmark_solvers(
-                model,
-                repeats=request.repeats,
-                seed=request.seed,
-                annealing_iterations=request.iterations,
-                include_qaoa=request.include_qaoa,
-                qaoa_depth=request.depth,
-                qaoa_search_steps=request.search_steps,
-                max_exact_variables=request.max_exact_variables,
-                max_qubits=request.max_qubits,
-            )
+            with _solver_slot(solver_slots):
+                result = benchmark_solvers(
+                    model,
+                    repeats=request.repeats,
+                    seed=request.seed,
+                    annealing_iterations=request.iterations,
+                    include_qaoa=request.include_qaoa,
+                    qaoa_depth=request.depth,
+                    qaoa_search_steps=request.search_steps,
+                    max_exact_variables=request.max_exact_variables,
+                    max_qubits=request.max_qubits,
+                )
         except (QCOREError, ValueError, OverflowError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
