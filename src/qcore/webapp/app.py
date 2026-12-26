@@ -94,7 +94,9 @@ def create_app(
     @application.middleware("http")
     async def security_middleware(request: Request, call_next):
         path = request.url.path
-        protected_path = path.startswith("/api/") and path not in {\n            "/api/v1/health", "/api/docs", "/api/openapi.json"\n        }
+        protected_path = path.startswith("/api/") and path not in {
+            "/api/v1/health", "/api/docs", "/api/openapi.json"
+        }
         if token and protected_path:
             authorization = request.headers.get("authorization", "")
             scheme, separator, supplied = authorization.partition(" ")
