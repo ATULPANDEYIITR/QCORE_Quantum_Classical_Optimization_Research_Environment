@@ -11,7 +11,10 @@
 - Added versioned API endpoints, request limits, strict duplicate-key and non-standard numeric rejection, and bearer-token checks for non-loopback deployments.
 - Added SQLite experiment records with SHA-256 problem fingerprints, full input/configuration/result snapshots, environment versions, pagination, filters, and record export.
 - Added schema migration support and precomputed summaries for efficient experiment-library paging.
-- Added Dockerfile, loopback-only Compose deployment, persistent data volume, non-root/read-only container defaults, and health checks.
+- Added Dockerfile, loopback-only Compose deployment, persistent data volume, resource ceilings, non-root/read-only container defaults, and health checks.
+- Added Windows PowerShell deploy and backup helpers, including token generation, container health verification, online SQLite backup, and SHA-256 checksum output.
+- Added HTTP Host allowlisting and a bounded concurrent CPU-heavy job semaphore with retryable HTTP 429 responses.
+- Extended CI to validate Compose configuration and exercise the live Docker container's health, browser assets, and authenticated API.
 - Added API, app user, deployment, security, and operations documentation.
 - Added app API tests covering persistence, export, authorization, invalid input, request limits, sampling, and benchmarking.
 
