@@ -8,18 +8,28 @@ This is a single-instance SQLite application. Do not horizontally scale multiple
 
 ## Docker Compose on Windows PowerShell
 
-Install Docker Desktop with Docker Compose v2. From the repository root:
+Install Docker Desktop with Docker Compose v2. From the repository root, run the deployment helper:
+
+```powershell
+.\scripts\deploy.ps1
+```
+
+The script checks Docker Engine and Compose, generates a 48-byte URL-safe API token, writes the ignored local `.env` file, builds and starts the container, checks the health endpoint, prints the token, and opens the browser. Paste the printed token into the browser access panel.
+
+Use `-Port 8080` to select another host port, `-RegenerateToken` to rotate the shared API token, or `-NoBrowser` to avoid opening a browser window.
+
+The equivalent manual deployment is:
 
 ```powershell
 Copy-Item .env.example .env
 $token = python -c "import secrets; print(secrets.token_urlsafe(48))"
-@("QCORE_API_TOKEN=$token", "QCORE_PORT=8000") | Set-Content -Encoding ascii .env
+@("QCORE_API_TOKEN=$token", "QCORE_PORT=8000", "QCORE_ALLOWED_HOSTS=127.0.0.1,localhost", "QCORE_MAX_CONCURRENT_JOBS=1") | Set-Content -Encoding ascii .env
 docker compose up --build -d
 docker compose ps
 docker compose logs --tail 100 qcore
 ```
 
-Open http://127.0.0.1:8000 and paste the token stored in the PowerShell variable `$token` into the access panel.
+The application is available at http://127.0.0.1:8000.
 
 Stop the app:
 
@@ -71,7 +81,13 @@ docker compose logs --follow qcore
 
 ### Backup
 
-Create a consistent SQLite backup using SQLite's online backup API:
+Create a consistent SQLite backup using the PowerShell helper:
+
+```powershell
+.\scripts\backup.ps1
+```
+
+The script writes a timestamped database file under `backups\` and prints its SHA-256 checksum. For manual operation, SQLite's online backup API can also be used:
 
 ```powershell
 docker compose exec -T qcore python -c "import sqlite3; source=sqlite3.connect('/data/qcore.sqlite3'); target=sqlite3.connect('/tmp/qcore-backup.sqlite3'); source.backup(target); target.close(); source.close()"
