@@ -13,8 +13,8 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
 from fastapi.routing import APIRoute
+from fastapi.staticfiles import StaticFiles
 
 from qcore import (
     __version__,
@@ -78,7 +78,10 @@ def _model_from_payload(payload: dict[str, Any]) -> QUBO:
     try:
         serialized = json.dumps(payload, allow_nan=False, separators=(",", ":"))
     except (TypeError, ValueError) as exc:
-        raise HTTPException(status_code=422, detail="Problem must contain standard JSON values") from exc
+        raise HTTPException(
+            status_code=422,
+            detail="Problem must contain standard JSON values",
+        ) from exc
     if len(serialized.encode("utf-8")) > MAX_PROBLEM_BYTES:
         raise HTTPException(status_code=413, detail="Problem document exceeds the 5 MiB limit")
     try:
@@ -168,7 +171,9 @@ def create_app(
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "no-referrer")
-        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        response.headers.setdefault(
+            "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
+        )
         content_policy = (
             "default-src 'self'; script-src 'self'; style-src 'self'; "
             "img-src 'self' data:; connect-src 'self'; object-src 'none'; "
@@ -197,7 +202,9 @@ def create_app(
         try:
             store.check()
         except Exception as exc:
-            raise HTTPException(status_code=503, detail="Experiment storage is unavailable") from exc
+            raise HTTPException(
+                status_code=503, detail="Experiment storage is unavailable"
+            ) from exc
         return {
             "status": "ok",
             "application": "QCORE Research Workbench",
