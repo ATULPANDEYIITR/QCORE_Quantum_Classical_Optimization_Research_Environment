@@ -77,6 +77,7 @@ def test_solver_job_limit_returns_retryable_response(tmp_path) -> None:
         assert response.status_code == 429
         assert response.headers["Retry-After"] == "2"
 
+
 def test_solve_persists_complete_experiment_and_delete(tmp_path) -> None:
     with make_client(tmp_path) as client:
         response = client.post(
