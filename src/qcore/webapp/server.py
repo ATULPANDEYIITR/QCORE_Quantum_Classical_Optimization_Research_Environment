@@ -5,8 +5,6 @@ from __future__ import annotations
 import ipaddress
 import os
 
-from .app import create_app
-
 
 def _is_loopback(host: str) -> bool:
     if host.lower() == "localhost":
@@ -34,6 +32,7 @@ def run(host: str | None = None, port: int | None = None) -> None:
         )
     try:
         import uvicorn
+        from .app import create_app
     except ImportError as exc:
         raise SystemExit(
             'The web app requires optional dependencies. Install with: '
