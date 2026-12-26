@@ -152,6 +152,33 @@ def test_invalid_problem_and_limits_return_client_errors(tmp_path) -> None:
         assert response.status_code == 413
 
 
+def test_api_rejects_duplicate_keys_and_nonstandard_numeric_tokens(tmp_path) -> None:
+    with make_client(tmp_path) as client:
+        duplicate = (
+            b'{"problem":{"variables":["x"],"terms":[]},'
+            b'"name":"first","name":"second"}'
+        )
+        response = client.post(
+            "/api/v1/validate",
+            content=duplicate,
+            headers={"Content-Type": "application/json"},
+        )
+        assert response.status_code == 400
+        assert "duplicate JSON object key" in response.json()["detail"]
+
+        nonstandard = (
+            b'{"problem":{"variables":["x"],"terms":['
+            b'{"variables":["x"],"coefficient":NaN}]}}'
+        )
+        response = client.post(
+            "/api/v1/validate",
+            content=nonstandard,
+            headers={"Content-Type": "application/json"},
+        )
+        assert response.status_code == 400
+        assert "non-standard JSON numeric constant" in response.json()["detail"]
+
+
 def test_bearer_token_protects_api_and_docs_are_discoverable(tmp_path) -> None:
     token = "qcore-test-token-" + ("z" * 40)
     with TestClient(
