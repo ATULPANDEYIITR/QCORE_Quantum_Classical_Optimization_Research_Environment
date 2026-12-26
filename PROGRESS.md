@@ -2,7 +2,7 @@
 
 ## Current status
 
-**0.2.0 advanced research implementation pushed to main; final CI run is queued.**
+**0.2.0 advanced research implementation is on main. The latest recorded Actions run (#16, 2026-12-24) failed during Ruff linting in all four Python versions; test, build, and CLI steps were skipped.
 
 ## Completed in 0.2
 
@@ -35,7 +35,7 @@
 - Stable 0.1.x CI passed Python 3.10–3.13 before this development cycle.
 - New 0.2 test files cover Ising energy equivalence across every assignment of a small model, known MaxCut/partition/knapsack optima, cardinality, seeded sampling, benchmark references, and all added CLI commands.
 - Final 0.2 Actions run 51502839930 targets commit 660ca5214d030ec67f0f7b0d2b51ee21da08c6f8.
-- At the time of this update, GitHub reports that run as queued; no job has started. Therefore no 0.2 test or CI pass is claimed yet.
+- Latest main Actions run 51502963657 targets commit 237e0fd11f0d9bd52686b61eab1d71a4390f2323 and fails at Ruff linting (six E501 findings in src/qcore/ising.py and one I001 import-order finding in tests/test_formulations.py). All four Python matrix jobs stop before tests, build, or CLI smoke checks. No 0.2 test or CI pass is claimed.
 - The local container does not have Ruff installed and DNS restrictions previously prevented package-index access, so GitHub Actions is the verification path for Ruff, packaging, and clean-checkout tests.
 
 ## Research caveats
