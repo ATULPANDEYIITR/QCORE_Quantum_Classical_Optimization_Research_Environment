@@ -2,6 +2,15 @@
 
 All notable changes to QCORE are recorded here.
 
+## [Unreleased]
+
+### Changed
+
+- Index QUBO terms by variable so simulated-annealing flip deltas visit only incident terms.
+- Bound JSON reads to 5 MiB and reject duplicate object keys, invalid UTF-8, and non-standard numeric constants.
+- Normalize oversized numeric input failures as QCORE validation errors and add sparse-model and parser regressions.
+- Fix Ruff violations that blocked the 0.2.0 CI verification run.
+
 ## [0.2.0] - 2026-12-24
 
 ### Added
