@@ -129,7 +129,9 @@ function numeric(id) {
 }
 
 function angleList(id) {
-  const values = $(id).value.split(",").map((part) => Number(part.trim()));
+  const raw = $(id).value.trim();
+  if (!raw) throw new Error(`Enter at least one angle for ${id}.`);
+  const values = raw.split(",").map((part) => Number(part.trim()));
   if (!values.length || values.length > 5 || values.some((value) => !Number.isFinite(value))) {
     throw new Error(`Enter one to five finite angles for ${id}.`);
   }
@@ -203,8 +205,8 @@ async function runBenchmark() {
         seed: numeric("seed"),
         iterations: numeric("iterations"),
         include_qaoa: $("algorithm").value === "qaoa",
-        depth: numeric("depth"),
-        search_steps: numeric("search-steps"),
+        depth: Math.min(3, numeric("depth")),
+        search_steps: Math.min(32, numeric("search-steps")),
         max_exact_variables: Math.min(18, numeric("max-variables")),
         max_qubits: Math.min(12, numeric("max-qubits"))
       })
@@ -360,8 +362,10 @@ async function initialize() {
       const link = document.createElement("a");
       link.href = objectUrl;
       link.download = `qcore-${fullRecord.id}.json`;
+      document.body.append(link);
       link.click();
-      URL.revokeObjectURL(objectUrl);
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
       showToast("Full experiment record exported.");
     } catch (error) { showToast(error.message); }
   });
