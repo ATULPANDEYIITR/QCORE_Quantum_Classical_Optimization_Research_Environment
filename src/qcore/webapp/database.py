@@ -16,7 +16,7 @@ from typing import Any, Iterator
 class ExperimentStore:
     """Store immutable experiment inputs and outputs in a local SQLite database."""
 
-    SCHEMA_VERSION = 1
+    SCHEMA_VERSION = 2
 
     def __init__(self, database_path: str | Path | None = None) -> None:
         configured = database_path or os.environ.get("QCORE_DATABASE")
@@ -62,12 +62,31 @@ class ExperimentStore:
                     problem_json TEXT NOT NULL,
                     configuration_json TEXT NOT NULL,
                     result_json TEXT NOT NULL,
+                    result_summary_json TEXT NOT NULL DEFAULT '{}',
                     runtime_seconds REAL NOT NULL,
                     qcore_version TEXT NOT NULL,
                     python_version TEXT NOT NULL
                 )
                 """
             )
+            columns = {
+                row["name"]
+                for row in connection.execute("PRAGMA table_info(experiments)").fetchall()
+            }
+            if "result_summary_json" not in columns:
+                connection.execute(
+                    "ALTER TABLE experiments ADD COLUMN result_summary_json "
+                    "TEXT NOT NULL DEFAULT '{}'"
+                )
+                rows = connection.execute(
+                    "SELECT id, result_json FROM experiments"
+                ).fetchall()
+                for row in rows:
+                    summary = self._summary(json.loads(row["result_json"]))
+                    connection.execute(
+                        "UPDATE experiments SET result_summary_json = ? WHERE id = ?",
+                        (self._canonical_json(summary), row["id"]),
+                    )
             connection.execute(
                 "CREATE INDEX IF NOT EXISTS idx_experiments_created "
                 "ON experiments(created_at DESC, id DESC)"
@@ -108,6 +127,7 @@ class ExperimentStore:
         problem_json = self._canonical_json(problem)
         configuration_json = self._canonical_json(configuration)
         result_json = self._canonical_json(result)
+        result_summary_json = self._canonical_json(self._summary(result))
         problem_hash = sha256(problem_json.encode("utf-8")).hexdigest()
         experiment_id = str(uuid.uuid4())
         created_at = datetime.now(timezone.utc).isoformat()
@@ -118,9 +138,9 @@ class ExperimentStore:
                 """
                 INSERT INTO experiments (
                     id, name, created_at, algorithm, problem_sha256, problem_json,
-                    configuration_json, result_json, runtime_seconds,
+                    configuration_json, result_json, result_summary_json, runtime_seconds,
                     qcore_version, python_version
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     experiment_id,
@@ -131,6 +151,7 @@ class ExperimentStore:
                     problem_json,
                     configuration_json,
                     result_json,
+                    result_summary_json,
                     float(runtime_seconds),
                     qcore_version,
                     python_version,
@@ -179,7 +200,7 @@ class ExperimentStore:
             rows = connection.execute(
                 f"""
                 SELECT id, name, created_at, algorithm, problem_sha256,
-                       runtime_seconds, qcore_version, python_version, result_json
+                       runtime_seconds, qcore_version, python_version, result_summary_json
                 FROM experiments {where}
                 ORDER BY created_at DESC, id DESC
                 LIMIT ? OFFSET ?
@@ -189,7 +210,7 @@ class ExperimentStore:
 
         items = []
         for row in rows:
-            result = json.loads(row["result_json"])
+            summary = json.loads(row["result_summary_json"])
             items.append(
                 {
                     "id": row["id"],
@@ -200,7 +221,7 @@ class ExperimentStore:
                     "runtime_seconds": row["runtime_seconds"],
                     "qcore_version": row["qcore_version"],
                     "python_version": row["python_version"],
-                    "summary": self._summary(result),
+                    "summary": summary,
                 }
             )
         return {"items": items, "total": total, "limit": limit, "offset": offset}
