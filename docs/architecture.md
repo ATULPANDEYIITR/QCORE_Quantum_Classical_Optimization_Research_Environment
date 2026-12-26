@@ -2,7 +2,7 @@
 
 ## Design goals
 
-QCORE keeps the optimization model independent of the solving strategy. A single validated QUBO representation feeds classical solvers, statevector QAOA, sampling, and the benchmark runner. Runtime code uses the Python standard library so objective conventions and simulation steps remain inspectable without an opaque numerical dependency.
+QCORE keeps the optimization model independent of the solving strategy. A single validated QUBO representation feeds classical solvers, statevector QAOA, sampling, and the benchmark runner. The core library uses the Python standard library. An optional FastAPI application layer provides a browser workbench and versioned API without coupling the solver modules to HTTP or persistence.
 
 ## Data flow
 
@@ -12,6 +12,7 @@ QCORE keeps the optimization model independent of the solving strategy. A single
 4. Optional Ising conversion maps bits to spins and carries the additive constant explicitly.
 5. A solver or experiment runner consumes the model and returns serializable data.
 6. The CLI writes JSON to standard output or an explanatory error to standard error.
+7. The optional browser layer validates API requests, invokes the same solver functions, records full experiment inputs and outputs in SQLite, and serves packaged static assets.
 
 ## Objective convention
 
@@ -54,6 +55,12 @@ For n variables and m terms, exact enumeration is exponential in n and evaluates
 
 Benchmark output includes the QUBO size, exact reference when feasible, every run's seed, solver, energy, objective kind, evaluation count and elapsed time, plus summary statistics and environment metadata. Annealing reports its best returned assignment energy; QAOA reports expected energy. These metrics must not be conflated.
 
+## Application layer
+
+The optional web application is isolated under `qcore.webapp`. Pydantic request schemas enforce bounded solver parameters; the API calls the same public QCORE functions as the CLI. Blocking solver endpoints are synchronous FastAPI handlers and therefore run in FastAPI's worker thread pool. SQLite connections are opened per operation, WAL mode is enabled, and parameterized statements store immutable experiment snapshots. The browser uses same-origin requests and contains no third-party frontend runtime. The server binds to loopback by default; non-loopback binds require a shared bearer token. Docker Compose binds the published port to host loopback and persists the database in a named volume.
+
+The experiment database is a single-instance SQLite store. The workbench is not a multi-tenant public service and does not provide user accounts, role-based access control, or distributed job orchestration.
+
 ## Extension points
 
-Future work may add external quantum SDK adapters, hardware backends, noise models, richer classical optimizers, benchmark datasets, and experiment tracking. Any backend should preserve the QUBO convention, record the exact circuit and backend, and distinguish physical measurements from local simulation.
+Future work may add external quantum SDK adapters, hardware backends, noise models, richer classical optimizers, benchmark datasets, and managed experiment storage. Any backend should preserve the QUBO convention, record the exact circuit and backend, and distinguish physical measurements from local simulation.
