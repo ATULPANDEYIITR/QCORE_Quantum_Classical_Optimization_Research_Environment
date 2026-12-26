@@ -98,7 +98,7 @@ A problem document has exactly two top-level keys: variables and terms. Each ter
       ]
     }
 
-The variable order defines bitstring order and assignment output order. Reversed pair terms are canonicalized, duplicate coefficients are summed, and zero-valued combined terms are omitted. Unknown variables, duplicate variable names, malformed terms, non-finite coefficients, incomplete assignments, and JSON files larger than 5 MiB are rejected.
+The variable order defines bitstring order and assignment output order. Reversed pair terms are canonicalized, duplicate coefficients are summed, and zero-valued combined terms are omitted. Unknown variables, duplicate variable names, duplicate JSON object keys, malformed terms, non-finite coefficients, incomplete assignments, invalid UTF-8, non-standard NaN/Infinity tokens, and JSON files larger than 5 MiB are rejected. Input files are read through a bounded 5 MiB read before parsing.
 
 ## Advanced formulation builders
 
