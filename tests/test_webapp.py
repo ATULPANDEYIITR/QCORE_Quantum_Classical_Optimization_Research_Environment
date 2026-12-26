@@ -16,7 +16,10 @@ PROBLEM = {
 
 
 def make_client(tmp_path, token: str | None = None) -> TestClient:
-    return TestClient(create_app(database_path=tmp_path / "qcore-test.sqlite3", api_token=token))
+    return TestClient(
+        create_app(database_path=tmp_path / "qcore-test.sqlite3", api_token=token),
+        base_url="http://127.0.0.1",
+    )
 
 
 def test_browser_shell_health_and_security_headers(tmp_path) -> None:
@@ -26,6 +29,8 @@ def test_browser_shell_health_and_security_headers(tmp_path) -> None:
         assert "QCORE Research Workbench" in page.text
         assert page.headers["X-Content-Type-Options"] == "nosniff"
         assert page.headers["X-Frame-Options"] == "DENY"
+        rejected_host = client.get("/", headers={"Host": "untrusted.example"})
+        assert rejected_host.status_code == 400
 
         health = client.get("/api/v1/health")
         assert health.status_code == 200
@@ -90,7 +95,7 @@ def test_solve_persists_complete_experiment_and_delete(tmp_path) -> None:
 
 def test_experiment_persists_across_application_instances(tmp_path) -> None:
     database = tmp_path / "persistent.sqlite3"
-    with TestClient(create_app(database_path=database)) as first:
+    with TestClient(create_app(database_path=database), base_url="http://127.0.0.1") as first:
         response = first.post(
             "/api/v1/solve",
             json={"problem": PROBLEM, "algorithm": "exact"},
@@ -183,6 +188,13 @@ def test_api_rejects_duplicate_keys_and_nonstandard_numeric_tokens(tmp_path) -> 
         )
         assert response.status_code == 400
         assert "non-standard JSON numeric constant" in response.json()["detail"]
+
+        invalid_utf8 = client.post(
+            "/api/v1/validate",
+            content=bytes([255]),
+            headers={"Content-Type": "application/json"},
+        )
+        assert invalid_utf8.status_code == 400
 
 
 def test_bearer_token_protects_api_and_docs_are_discoverable(tmp_path) -> None:
