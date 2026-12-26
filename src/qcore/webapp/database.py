@@ -177,6 +177,9 @@ class ExperimentStore:
             summary["evaluations"] = result["evaluations"]
         if "shots" in result:
             summary["shots"] = result["shots"]
+        reference = result.get("reference")
+        if isinstance(reference, dict) and "energy" in reference:
+            summary["reference_energy"] = reference["energy"]
         return summary
 
     def list(
