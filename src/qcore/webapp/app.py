@@ -359,6 +359,21 @@ def create_app(
             raise HTTPException(status_code=404, detail="Experiment not found")
         return experiment
 
+    @application.get(
+        "/api/v1/experiments/{experiment_id}/export",
+        tags=["experiments"],
+    )
+    def export_experiment(experiment_id: str) -> JSONResponse:
+        experiment = store.get(experiment_id)
+        if experiment is None:
+            raise HTTPException(status_code=404, detail="Experiment not found")
+        return JSONResponse(
+            content=experiment,
+            headers={
+                "Content-Disposition": f'attachment; filename="qcore-{experiment_id}.json"'
+            },
+        )
+
     @application.delete("/api/v1/experiments/{experiment_id}", tags=["experiments"])
     def delete_experiment(experiment_id: str) -> dict[str, bool]:
         if not store.delete(experiment_id):
