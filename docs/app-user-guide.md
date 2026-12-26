@@ -47,7 +47,7 @@ Each saved record contains:
 - Full JSON result.
 - QCORE and Python versions.
 
-Open a record to inspect its immutable inputs and outputs. **Load into lab** copies its saved problem back to the editor so a new run can be performed. Deleting a record is permanent.
+Open a record to inspect its immutable inputs and outputs. **Load into lab** copies its saved problem back to the editor so a new run can be performed. **Download JSON** exports the full record, including problem, configuration, result, fingerprint, and environment metadata. Deleting a record is permanent.
 
 The database is a local SQLite file. The default path is `~/.qcore/experiments.sqlite3`; set `QCORE_DATABASE` to choose another path.
 
