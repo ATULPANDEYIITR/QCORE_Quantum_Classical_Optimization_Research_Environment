@@ -114,6 +114,12 @@
                 <div class="field-row"><label for="search-steps">Search steps</label><input id="search-steps" type="number" min="1" max="128" value="32"></div>
               </div>
               <div class="field-row"><label for="max-qubits">Maximum qubits</label><input id="max-qubits" type="number" min="1" max="14" value="14"></div>
+              <div class="two-fields">
+                <div class="field-row"><label for="gammas">Gamma angles <span class="optional">COMMA SEPARATED</span></label><input id="gammas" type="text" value="0.4"></div>
+                <div class="field-row"><label for="betas">Beta angles <span class="optional">COMMA SEPARATED</span></label><input id="betas" type="text" value="0.2"></div>
+              </div>
+              <div class="field-row"><label for="shots">Measurement shots</label><input id="shots" type="number" min="1" max="100000" value="1000"></div>
+              <button class="button button-secondary" id="sample-button" type="button">Draw finite-shot samples</button>
             </div>
             <div class="field-row">
               <label for="seed">Random seed</label>
