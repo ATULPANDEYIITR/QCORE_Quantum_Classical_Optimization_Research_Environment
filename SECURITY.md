@@ -11,3 +11,8 @@ Do not publish credentials, personal data, or exploit details in a public issue.
 ## Security boundaries
 
 QCORE reads user-supplied local JSON files and performs local computation. It does not open network connections, execute problem-file content, load plugins, or require credentials. Treat problem documents as untrusted input; validation errors should be reported without bypassing model checks. Keep Python and development tooling current in the environment used to run experiments.
+
+
+## Browser application
+
+See [docs/security.md](docs/security.md) for the web application's bind policy, bearer-token protection, request and solver bounds, response headers, Docker restrictions, and data-handling limitations. The browser application is local-first and is not a multi-tenant public service.
