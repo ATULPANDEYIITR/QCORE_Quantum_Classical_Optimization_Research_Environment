@@ -64,7 +64,6 @@ def test_non_string_term_variables_are_rejected() -> None:
         QUBO(("x",), {(1, "x"): 1})
 
 
-
 def test_flip_delta_matches_recomputation_for_sparse_models() -> None:
     model = QUBO(
         ("isolated", "left", "middle", "right"),
