@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import secrets
+from hashlib import sha256
 import sys
 import time
 from pathlib import Path
@@ -93,7 +94,7 @@ def create_app(
     @application.middleware("http")
     async def security_middleware(request: Request, call_next):
         path = request.url.path
-        protected_path = path.startswith("/api/") and path != "/api/v1/health"
+        protected_path = path.startswith("/api/") and path not in {\n            "/api/v1/health", "/api/docs", "/api/openapi.json"\n        }
         if token and protected_path:
             authorization = request.headers.get("authorization", "")
             scheme, separator, supplied = authorization.partition(" ")
@@ -166,9 +167,13 @@ def create_app(
             "num_terms": len(model.terms),
             "density": len(model.terms) / possible_pairs if possible_pairs else 0.0,
             "variables": list(model.variables),
-            "problem_sha256": store._canonical_json(model.to_dict()).encode("utf-8").hex()[:0]
-            + __import__("hashlib").sha256(
-                store._canonical_json(model.to_dict()).encode("utf-8")
+            "problem_sha256": sha256(
+                json.dumps(
+                    model.to_dict(),
+                    allow_nan=False,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                ).encode("utf-8")
             ).hexdigest(),
         }
 
