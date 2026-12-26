@@ -48,7 +48,7 @@ The QAOA statevector and its measurement sampler are classical simulations. Neit
 
 ## Complexity and safeguards
 
-For n variables and m terms, exact enumeration is exponential in n and evaluates every one of 2^n states. Simulated annealing performs configured local moves. QAOA stores 2^n complex amplitudes and applies n mixer operations per layer. Sampling evaluates the full probability distribution and performs a bounded number of weighted draws. The exact and statevector limits are configurable safeguards, not performance guarantees.
+For n variables and m terms, exact enumeration is exponential in n and evaluates every one of 2^n states. The QUBO incidence index requires O(n + m) additional storage; a local flip delta visits only the terms incident to the selected variable. Simulated annealing performs configured local moves. QAOA stores 2^n complex amplitudes and applies n mixer operations per layer. Sampling evaluates the full probability distribution and performs a bounded number of weighted draws. The exact and statevector limits are configurable safeguards, not performance guarantees.
 
 ## Experiment outputs
 
