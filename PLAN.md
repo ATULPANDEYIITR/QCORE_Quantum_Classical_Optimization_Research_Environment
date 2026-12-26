@@ -20,8 +20,6 @@ QCORE 0.3.0 adds an optional local browser workbench and persistence layer while
 
 ## 0.2 definition of done
 
-## 0.2 definition of done
-
 - [x] Preserve the stable 0.1.x state on a dedicated backup branch.
 - [x] Implement QUBO-to-Ising and Ising-to-QUBO transformations with explicit constant offsets.
 - [x] Add weighted MaxCut, number partitioning, exact-cardinality penalties, and integer knapsack with binary slack variables.
