@@ -15,7 +15,7 @@ python -m pip install -e ".[app,dev]"
 qcore serve
 ```
 
-Open http://127.0.0.1:8000. The default server binds to loopback and is intended for one local operator.
+Open http://127.0.0.1:8000. The default server binds to loopback and is intended for one local operator. For Docker Desktop deployment on Windows, use `scripts/deploy.ps1`; use `scripts/backup.ps1` for a consistent SQLite backup.
 
 To use an API token even in local mode:
 
@@ -33,7 +33,7 @@ Paste the token into the access panel in the browser. It is kept in the current 
 3. Choose exact enumeration, simulated annealing, or QAOA statevector.
 4. Set the experiment name and solver configuration.
 5. Run optimization. Results are automatically recorded in the local experiment library.
-6. Use **Benchmark** to run repeated annealing trials and, when QAOA is selected, include seeded QAOA runs.
+6. Set the benchmark repeat count and use **Benchmark** to run repeated annealing trials and, when QAOA is selected, include seeded QAOA runs.
 7. Use **Convert to Ising** to inspect the equivalent Ising fields, couplings, and energy offset.
 
 All solver controls have server-side limits. Exact enumeration and statevector simulation are exponential. Do not raise limits without considering memory and runtime requirements.
@@ -47,7 +47,7 @@ Each saved record contains:
 - Full JSON result.
 - QCORE and Python versions.
 
-Open a record to inspect its immutable inputs and outputs. **Load into lab** copies its saved problem back to the editor so a new run can be performed. **Download JSON** exports the full record, including problem, configuration, result, fingerprint, and environment metadata. Deleting a record is permanent.
+Open a record to inspect its immutable inputs and outputs. **Load into lab** restores its saved problem and solver configuration so a matching run can be performed again. **Download JSON** exports the full record, including problem, configuration, result, fingerprint, and environment metadata. Deleting a record is permanent.
 
 The database is a local SQLite file. The default path is `~/.qcore/experiments.sqlite3`; set `QCORE_DATABASE` to choose another path.
 
