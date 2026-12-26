@@ -48,8 +48,9 @@ The default database is `~/.qcore/experiments.sqlite3`. Override it with `QCORE_
 | `QCORE_DATABASE` | `~/.qcore/experiments.sqlite3` | SQLite database location |
 | `QCORE_API_TOKEN` | Unset | Optional bearer token; mandatory for non-loopback binds |
 | `QCORE_ALLOWED_HOSTS` | `127.0.0.1,localhost,[::1]` | Comma-separated HTTP Host allowlist |
+| `QCORE_MAX_CONCURRENT_JOBS` | `1` | Active CPU-heavy solver jobs, from 1 to 4 |
 
-The Docker image binds inside the container on `0.0.0.0`, but Compose publishes it on `127.0.0.1` only and requires an API token.
+The Docker image binds inside the container on `0.0.0.0`, but Compose publishes it on `127.0.0.1` only and requires an API token. The default container configuration limits the service to one active solver job and caps container resources at two CPUs and 2 GiB of memory.
 
 ## Operations
 
