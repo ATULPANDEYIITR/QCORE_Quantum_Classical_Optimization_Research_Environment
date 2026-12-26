@@ -3,8 +3,8 @@ import itertools
 import pytest
 
 from qcore import (
-    IsingModel,
     QUBO,
+    IsingModel,
     add_cardinality_penalty,
     ising_to_qubo,
     knapsack_qubo,
@@ -43,6 +43,14 @@ def test_ising_model_rejects_invalid_spins() -> None:
         model.evaluate((0,))
     with pytest.raises(QUBOValidationError):
         model.evaluate((1, -1))
+
+
+def test_ising_model_rejects_oversized_integer_coefficients() -> None:
+    oversized = 10**400
+    with pytest.raises(QUBOValidationError, match="finite real numbers"):
+        IsingModel(("x",), (oversized,), (), 0.0)
+    with pytest.raises(QUBOValidationError, match="finite real numbers"):
+        IsingModel(("x", "y"), (0.0, 0.0), (("x", "y", oversized),), 0.0)
 
 
 def test_weighted_max_cut_builder_matches_triangle_optimum() -> None:

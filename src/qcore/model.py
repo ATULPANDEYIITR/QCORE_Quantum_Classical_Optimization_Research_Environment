@@ -31,7 +31,7 @@ class QUBO:
     are summed.
     """
 
-    __slots__ = ("_variables", "_index", "_terms")
+    __slots__ = ("_variables", "_index", "_terms", "_incident_terms")
 
     def __init__(
         self,
@@ -66,7 +66,12 @@ class QUBO:
                 raise QUBOValidationError(f"term references an unknown variable: {pair!r}")
             if isinstance(raw_coefficient, bool) or not isinstance(raw_coefficient, (int, float)):
                 raise QUBOValidationError(f"coefficient for {pair!r} must be a real number")
-            coefficient = float(raw_coefficient)
+            try:
+                coefficient = float(raw_coefficient)
+            except (OverflowError, ValueError) as exc:
+                raise QUBOValidationError(
+                    f"coefficient for {pair!r} is outside the supported finite numeric range"
+                ) from exc
             if not math.isfinite(coefficient):
                 raise QUBOValidationError(f"coefficient for {pair!r} must be finite")
             i, j = index[left], index[right]
@@ -84,6 +89,12 @@ class QUBO:
             for (i, j), coefficient in sorted(normalized.items())
             if coefficient != 0.0
         )
+        incident_terms: list[list[tuple[int, int, float]]] = [[] for _ in names]
+        for i, j, coefficient in self._terms:
+            incident_terms[i].append((i, j, coefficient))
+            if i != j:
+                incident_terms[j].append((i, j, coefficient))
+        self._incident_terms = tuple(tuple(items) for items in incident_terms)
 
     @property
     def variables(self) -> tuple[str, ...]:
@@ -165,12 +176,12 @@ class QUBO:
         old_value = normalized[variable_index]
         multiplier = 1 - 2 * old_value
         delta = 0.0
-        for i, j, coefficient in self._terms:
-            if i == variable_index and j == variable_index:
+        for i, j, coefficient in self._incident_terms[variable_index]:
+            if i == j:
                 delta += coefficient * multiplier
             elif i == variable_index:
                 delta += coefficient * multiplier * normalized[j]
-            elif j == variable_index:
+            else:
                 delta += coefficient * multiplier * normalized[i]
         if not math.isfinite(delta):
             raise QUBOValidationError(
@@ -232,5 +243,11 @@ class QUBO:
             coefficient = raw_term["coefficient"]
             if isinstance(coefficient, bool) or not isinstance(coefficient, (int, float)):
                 raise QUBOValidationError(f"term {position} coefficient must be a real number")
-            terms[key] = terms.get(key, 0.0) + float(coefficient)
+            try:
+                numeric_coefficient = float(coefficient)
+            except (OverflowError, ValueError) as exc:
+                raise QUBOValidationError(
+                    f"term {position} coefficient is outside the supported finite numeric range"
+                ) from exc
+            terms[key] = terms.get(key, 0.0) + numeric_coefficient
         return cls(variables, terms)

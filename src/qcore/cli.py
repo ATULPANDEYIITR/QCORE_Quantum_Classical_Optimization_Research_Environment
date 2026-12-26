@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from collections.abc import Sequence
 
@@ -65,12 +66,37 @@ def build_parser() -> argparse.ArgumentParser:
     convert.add_argument("problem", help="path to a QUBO JSON document")
     convert.add_argument("--format", choices=("ising",), default="ising")
 
+    serve = commands.add_parser("serve", help="launch the local browser research workbench")
+    serve.add_argument("--host", default=os.environ.get("QCORE_HOST", "127.0.0.1"))
+    serve.add_argument("--port", type=int, default=os.environ.get("QCORE_PORT", "8000"))
+
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.command == "serve":
+        if not 1 <= args.port <= 65_535:
+            parser.error("--port must be between 1 and 65535")
+        try:
+            from .webapp.server import run
+        except ImportError:
+            print(
+                'qcore: web application dependencies are missing; install with '
+                '"python -m pip install -e .[app]"',
+                file=sys.stderr,
+            )
+            return 2
+        try:
+            run(args.host, args.port)
+        except SystemExit as exc:
+            if exc.code not in (None, 0):
+                print(f"qcore: error: {exc}", file=sys.stderr)
+                return 2
+            return 0
+        return 0
+
     try:
         qubo = load_qubo(args.problem)
         if args.command == "validate":

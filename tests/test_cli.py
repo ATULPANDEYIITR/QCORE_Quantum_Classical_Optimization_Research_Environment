@@ -1,6 +1,6 @@
 import json
 
-from qcore.cli import main
+from qcore.cli import build_parser, main
 
 
 def _problem_file(tmp_path):
@@ -64,3 +64,12 @@ def test_cli_benchmark_command(tmp_path, capsys) -> None:
     result = json.loads(capsys.readouterr().out)
     assert result["reference"]["energy"] == -1
     assert result["summary"]["simulated_annealing"]["runs"] == 2
+
+
+
+def test_serve_command_defaults_to_loopback_and_reads_environment(monkeypatch) -> None:
+    monkeypatch.setenv("QCORE_HOST", "127.0.0.1")
+    monkeypatch.setenv("QCORE_PORT", "9123")
+    args = build_parser().parse_args(["serve"])
+    assert args.host == "127.0.0.1"
+    assert args.port == 9123
