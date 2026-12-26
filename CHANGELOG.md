@@ -10,8 +10,11 @@ All notable changes to QCORE are recorded here.
 - Versioned APIs for validation, exact solving, simulated annealing, QAOA statevector optimization, finite-shot sampling, Ising conversion, benchmarking, and experiment management.
 - SQLite experiment registry with canonical QUBO documents, SHA-256 fingerprints, solver configuration, full result payloads, environment metadata, pagination, filtering, and JSON export.
 - Browser experiment library with record inspection, reload-to-lab, and full JSON download.
-- Optional bearer-token authentication for protected API routes and enforced non-loopback bind policy.
-- Dockerfile, loopback-only Docker Compose deployment, persistent data volume, container health check, and non-root/read-only container hardening.
+- Optional bearer-token authentication for protected API routes, HTTP Host allowlisting, and enforced non-loopback bind policy.
+- A configurable semaphore for CPU-heavy solver jobs, returning HTTP 429 when the local workload limit is reached.
+- Windows PowerShell deployment and SQLite online-backup helpers with generated tokens, health verification, and SHA-256 backup checksums.
+- Dockerfile, loopback-only Docker Compose deployment, persistent data volume, container health check, resource ceilings, and non-root/read-only container hardening.
+- CI validation for Compose configuration plus a live Docker container HTTP, asset, health, and authenticated API smoke test.
 - App user, API, deployment, and security documentation plus API persistence, authorization, parsing, and boundary tests.
 
 ### Changed
