@@ -206,7 +206,7 @@ async function runBenchmark() {
         depth: numeric("depth"),
         search_steps: numeric("search-steps"),
         max_exact_variables: Math.min(18, numeric("max-variables")),
-        max_qubits: numeric("max-qubits")
+        max_qubits: Math.min(12, numeric("max-qubits"))
       })
     });
     showResult(data.result, data.experiment, "Benchmark archived");
@@ -262,7 +262,7 @@ function makeExperimentRow(item) {
   runtime.textContent = `${(item.runtime_seconds * 1000).toFixed(2)} ms`;
   const result = document.createElement("td");
   const summary = item.summary || {};
-  result.textContent = summary.energy ?? summary.expected_energy ?? summary.best_energy ?? "—";
+  result.textContent = summary.energy ?? summary.expected_energy ?? summary.best_energy ?? summary.reference_energy ?? "—";
   const actions = document.createElement("td");
   const open = document.createElement("button");
   open.type = "button"; open.className = "table-action"; open.textContent = "Open";
