@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes are applied to the latest version on the default branch. The current maintained development line is QCORE 0.2.x.
+Security fixes are applied to the latest version on the default branch. The current maintained development line is QCORE 0.3.x.
 
 ## Reporting a vulnerability
 
