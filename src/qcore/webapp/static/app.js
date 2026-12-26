@@ -349,6 +349,22 @@ async function initialize() {
   $("next-page").addEventListener("click", () => { state.page += 1; refreshExperiments().catch((e) => showToast(e.message)); });
   $("close-detail").addEventListener("click", () => { $("experiment-detail").hidden = true; });
   $("load-experiment").addEventListener("click", loadSelectedExperiment);
+  $("download-experiment").addEventListener("click", async () => {
+    if (!state.selectedExperiment) return;
+    try {
+      const fullRecord = await api(
+        `/api/v1/experiments/${encodeURIComponent(state.selectedExperiment.id)}/export`
+      );
+      const blob = new Blob([JSON.stringify(fullRecord, null, 2)], { type: "application/json" });
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = `qcore-${fullRecord.id}.json`;
+      link.click();
+      URL.revokeObjectURL(objectUrl);
+      showToast("Full experiment record exported.");
+    } catch (error) { showToast(error.message); }
+  });
   $("copy-result").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText($("result-json").textContent); showToast("Result JSON copied."); }
     catch { showToast("Clipboard access is not available in this browser context."); }
