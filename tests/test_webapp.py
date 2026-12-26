@@ -5,6 +5,7 @@ import sqlite3
 
 from fastapi.testclient import TestClient
 
+from qcore.model import QUBO
 from qcore.webapp.app import create_app
 from qcore.webapp.database import ExperimentStore
 from qcore.webapp.server import _is_loopback, run
@@ -82,7 +83,7 @@ def test_solve_persists_complete_experiment_and_delete(tmp_path) -> None:
 
         detail = client.get(f"/api/v1/experiments/{experiment_id}")
         assert detail.status_code == 200
-        assert detail.json()["problem"] == PROBLEM
+        assert detail.json()["problem"] == QUBO.from_dict(PROBLEM).to_dict()
         exported = client.get(f"/api/v1/experiments/{experiment_id}/export")
         assert exported.status_code == 200
         assert exported.headers["content-disposition"].endswith(
