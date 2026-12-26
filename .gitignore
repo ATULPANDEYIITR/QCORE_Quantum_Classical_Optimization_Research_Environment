@@ -31,3 +31,9 @@ build/
 
 # Jupyter
 .ipynb_checkpoints/
+
+# Local QCORE experiment data and generated backups
+backups/
+*.sqlite
+*.sqlite3
+*.db
