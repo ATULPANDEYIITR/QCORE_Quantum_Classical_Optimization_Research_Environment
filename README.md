@@ -84,7 +84,7 @@ Launch the browser research workbench:
 
     qcore serve
 
-Open http://127.0.0.1:8000. The browser app is optional and the default server binds only to loopback. See docs/app-user-guide.md for the workflows and docs/deployment.md for Docker deployment.
+Open http://127.0.0.1:8000. The browser app is optional and the default server binds only to loopback. On Windows with Docker Desktop, run `./scripts/deploy.ps1` in PowerShell to generate a private token, build/start the container, verify health, and open the app. Run `./scripts/backup.ps1` to create a consistent SQLite backup with a SHA-256 checksum. See docs/app-user-guide.md and docs/deployment.md.
 
 Successful CLI commands print JSON to standard output. Invalid files, malformed models, and invalid solver settings produce an explanatory message on standard error and a non-zero exit code.
 
