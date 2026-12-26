@@ -7,8 +7,8 @@
 - Protected API and OpenAPI endpoints accept a bearer token using constant-time comparison.
 - The token is not written to the experiment database or included in URL parameters.
 - The UI keeps a token in browser session storage only.
-- Requests with oversized declared content lengths are rejected; normalized problem JSON is also limited to 5 MiB.
-- Solver requests enforce server-side bounds for exact enumeration, QAOA statevectors, finite-shot sampling, and benchmarks.
+- JSON bodies are streamed with a hard request-size cap and parsed with duplicate-key and NaN/Infinity rejection; normalized problem JSON is also limited to 5 MiB.
+- Solver requests enforce server-side bounds for exact enumeration, QAOA statevectors, finite-shot sampling, and benchmarks. Benchmark QAOA limits are lower than direct solver limits to bound the combined repeated workload.
 - Browser responses include content-type, frame, referrer, permissions, and content-security headers.
 - The Docker image runs as a non-root user, drops Linux capabilities, disallows privilege escalation, and uses a read-only root filesystem.
 - SQLite uses parameterized statements, WAL mode, busy timeout, and private file permissions where supported.
