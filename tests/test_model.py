@@ -62,3 +62,37 @@ def test_objective_overflow_is_rejected() -> None:
 def test_non_string_term_variables_are_rejected() -> None:
     with pytest.raises(QUBOValidationError):
         QUBO(("x",), {(1, "x"): 1})
+
+
+
+def test_flip_delta_matches_recomputation_for_sparse_models() -> None:
+    model = QUBO(
+        ("isolated", "left", "middle", "right"),
+        {
+            ("left", "left"): -2.0,
+            ("left", "middle"): 3.5,
+            ("middle", "right"): -1.25,
+        },
+    )
+    for state in range(1 << model.num_variables):
+        bits = format(state, f"0{model.num_variables}b")
+        current = model.evaluate(bits)
+        for index in range(model.num_variables):
+            flipped = list(map(int, bits))
+            flipped[index] = 1 - flipped[index]
+            assert model.flip_delta(tuple(map(int, bits)), index) == pytest.approx(
+                model.evaluate(flipped) - current
+            )
+
+
+def test_oversized_integer_coefficients_raise_model_errors() -> None:
+    oversized = 10**400
+    with pytest.raises(QUBOValidationError, match="finite numeric range"):
+        QUBO(("x",), {("x", "x"): oversized})
+    with pytest.raises(QUBOValidationError, match="finite numeric range"):
+        QUBO.from_dict(
+            {
+                "variables": ["x"],
+                "terms": [{"variables": ["x"], "coefficient": oversized}],
+            }
+        )
