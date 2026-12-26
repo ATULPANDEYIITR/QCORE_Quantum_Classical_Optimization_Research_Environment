@@ -47,10 +47,44 @@ jobs:
         run: python -c "from qcore.webapp.app import create_app; print('QCORE app factory loaded')"
 
   container:
-    name: Docker image build
+    name: Docker build and runtime smoke test
     runs-on: ubuntu-latest
+    env:
+      QCORE_API_TOKEN: ci-only-token-do-not-use-outside-this-workflow-1234567890
+      QCORE_PORT: 8765
     steps:
       - name: Check out source
         uses: actions/checkout@v7
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
       - name: Build local application image
         run: docker build --tag qcore-workbench:ci .
+      - name: Start container with a persistent test volume
+        run: |
+          docker volume create qcore-ci-data
+          docker run --detach --name qcore-ci --restart=no \
+            --publish 127.0.0.1:8765:8000 \
+            --mount source=qcore-ci-data,target=/data \
+            --env QCORE_API_TOKEN="$QCORE_API_TOKEN" \
+            --env QCORE_DATABASE=/data/qcore.sqlite3 \
+            --env QCORE_ALLOWED_HOSTS=127.0.0.1,localhost \
+            --env QCORE_MAX_CONCURRENT_JOBS=1 \
+            qcore-workbench:ci
+      - name: Smoke-test live container
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8765/api/v1/health > /tmp/qcore-health.json; then
+              break
+            fi
+            sleep 2
+          done
+          python -c "import json; data=json.load(open('/tmp/qcore-health.json', encoding='utf-8')); assert data['status']=='ok'; assert data['storage']=='sqlite'"
+          curl --fail --silent http://127.0.0.1:8765/ | grep -q "QCORE Research Workbench"
+          curl --fail --silent http://127.0.0.1:8765/assets/app.js | grep -q "sampleMeasurements"
+          curl --fail --silent -H "Authorization: Bearer $QCORE_API_TOKEN" \
+            http://127.0.0.1:8765/api/v1/experiments?limit=1 | grep -q '"total":0'
+      - name: Stop test container and remove test volume
+        if: always()
+        run: |
+          docker rm --force qcore-ci || true
+          docker volume rm qcore-ci-data || true
