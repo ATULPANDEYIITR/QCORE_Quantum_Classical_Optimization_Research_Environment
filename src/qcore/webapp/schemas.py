@@ -39,11 +39,11 @@ class SampleRequest(ProblemRequest):
 
 
 class BenchmarkRequest(ProblemRequest):
-    repeats: int = Field(default=3, ge=1, le=20)
+    repeats: int = Field(default=3, ge=1, le=10)
     seed: int = 7
     iterations: int = Field(default=10_000, ge=1, le=1_000_000)
     include_qaoa: bool = False
-    depth: int = Field(default=1, ge=1, le=5)
-    search_steps: int = Field(default=16, ge=1, le=128)
+    depth: int = Field(default=1, ge=1, le=3)
+    search_steps: int = Field(default=16, ge=1, le=32)
     max_exact_variables: int = Field(default=18, ge=1, le=20)
-    max_qubits: int = Field(default=12, ge=1, le=14)
+    max_qubits: int = Field(default=12, ge=1, le=12)
