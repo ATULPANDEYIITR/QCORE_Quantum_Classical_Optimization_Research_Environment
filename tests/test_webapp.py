@@ -126,7 +126,9 @@ def test_experiment_persists_across_application_instances(tmp_path) -> None:
         )
         assert response.status_code == 200
 
-    with TestClient(create_app(database_path=database)) as second:
+    with TestClient(
+        create_app(database_path=database), base_url="http://127.0.0.1"
+    ) as second:
         listing = second.get("/api/v1/experiments")
         assert listing.status_code == 200
         assert listing.json()["total"] == 1
@@ -224,7 +226,8 @@ def test_api_rejects_duplicate_keys_and_nonstandard_numeric_tokens(tmp_path) -> 
 def test_bearer_token_protects_api_and_docs_are_discoverable(tmp_path) -> None:
     token = "qcore-test-token-" + ("z" * 40)
     with TestClient(
-        create_app(database_path=tmp_path / "protected.sqlite3", api_token=token)
+        create_app(database_path=tmp_path / "protected.sqlite3", api_token=token),
+        base_url="http://127.0.0.1",
     ) as client:
         assert client.get("/api/v1/health").json()["authentication_required"] is True
         assert client.get("/api/v1/experiments").status_code == 401
