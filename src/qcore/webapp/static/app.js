@@ -67,7 +67,7 @@ function showResult(result, experiment, label) {
   $("result-content").hidden = false;
   $("result-state").textContent = label.toUpperCase();
   $("metric-grid").replaceChildren();
-  const first = result.energy ?? result.expected_energy ?? result.best_energy ?? null;
+  const first = result.energy ?? result.expected_energy ?? result.best_energy ?? result.reference?.energy ?? null;
   const metrics = [
     ["Objective energy", first === null ? "See payload" : Number(first).toPrecision(7)],
     ["Runtime", `${(experiment.runtime_seconds * 1000).toFixed(2)} ms`],
@@ -127,6 +127,40 @@ function numeric(id) {
   if (!Number.isFinite(value)) throw new Error(`Enter a valid number for ${id.replaceAll("-", " ")}.`);
   return value;
 }
+
+function angleList(id) {
+  const values = $(id).value.split(",").map((part) => Number(part.trim()));
+  if (!values.length || values.length > 5 || values.some((value) => !Number.isFinite(value))) {
+    throw new Error(`Enter one to five finite angles for ${id}.`);
+  }
+  return values;
+}
+
+async function sampleMeasurements() {
+  const button = $("sample-button");
+  try {
+    setBusy(button, true, "Sampling…");
+    const data = await api("/api/v1/sample", {
+      method: "POST",
+      body: JSON.stringify({
+        problem: parsedProblem(),
+        name: `${$("experiment-name").value.trim() || "QAOA"} finite-shot sample`,
+        gammas: angleList("gammas"),
+        betas: angleList("betas"),
+        shots: numeric("shots"),
+        seed: numeric("seed"),
+        max_qubits: numeric("max-qubits")
+      })
+    });
+    showResult(data.result, data.experiment, "Finite-shot sample archived");
+    setFeedback("Finite-shot sample completed and archived. This is a classical statevector sample.", "success");
+    showToast("Measurement sample saved to the experiment library.");
+  } catch (error) {
+    setFeedback(error.message, "error");
+    showToast(error.message);
+  } finally { setBusy(button, false); }
+}
+
 
 async function runSolver() {
   const button = $("run-button");
@@ -271,7 +305,6 @@ function loadSelectedExperiment() {
   if (!state.selectedExperiment) return;
   $("problem-json").value = JSON.stringify(state.selectedExperiment.problem, null, 2);
   $("experiment-name").value = `${state.selectedExperiment.name} (re-run)`;
-  $("view-workspace");
   switchView("workspace");
   validateModel();
 }
@@ -309,6 +342,7 @@ async function initialize() {
   $("convert-button").addEventListener("click", convertIsing);
   $("run-button").addEventListener("click", runSolver);
   $("benchmark-button").addEventListener("click", runBenchmark);
+  $("sample-button").addEventListener("click", sampleMeasurements);
   $("refresh-experiments").addEventListener("click", () => refreshExperiments().catch((e) => showToast(e.message)));
   $("algorithm-filter").addEventListener("change", () => { state.page = 0; refreshExperiments().catch((e) => showToast(e.message)); });
   $("previous-page").addEventListener("click", () => { state.page = Math.max(0, state.page - 1); refreshExperiments().catch((e) => showToast(e.message)); });
