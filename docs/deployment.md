@@ -47,6 +47,7 @@ The default database is `~/.qcore/experiments.sqlite3`. Override it with `QCORE_
 | `QCORE_PORT` | `8000` | Listening port |
 | `QCORE_DATABASE` | `~/.qcore/experiments.sqlite3` | SQLite database location |
 | `QCORE_API_TOKEN` | Unset | Optional bearer token; mandatory for non-loopback binds |
+| `QCORE_ALLOWED_HOSTS` | `127.0.0.1,localhost,[::1]` | Comma-separated HTTP Host allowlist |
 
 The Docker image binds inside the container on `0.0.0.0`, but Compose publishes it on `127.0.0.1` only and requires an API token.
 
@@ -86,7 +87,7 @@ Stop the service before replacing the database file. Preserve a copy of the curr
 
 The standard Compose file binds only to host loopback. Do not change the port mapping to `0.0.0.0` on an untrusted network.
 
-For a controlled remote deployment, set a long random `QCORE_API_TOKEN`, terminate HTTPS at a trusted reverse proxy, restrict inbound firewall access, use private persistent storage, and configure external backups and monitoring. The token is a shared bearer credential, not per-user authentication or role-based access control. Do not treat this configuration as a multi-tenant public service.
+For a controlled remote deployment, set a long random `QCORE_API_TOKEN`, set `QCORE_ALLOWED_HOSTS` to the exact public hostname and any reverse-proxy health-check host, terminate HTTPS at a trusted reverse proxy, restrict inbound firewall access, use private persistent storage, and configure external backups and monitoring. The token is a shared bearer credential, not per-user authentication or role-based access control. Do not treat this configuration as a multi-tenant public service.
 
 ## Build the image manually
 
