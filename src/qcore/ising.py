@@ -22,13 +22,24 @@ class IsingModel:
     def __post_init__(self) -> None:
         if not self.variables or len(set(self.variables)) != len(self.variables):
             raise QUBOValidationError("Ising variables must be non-empty and unique")
-        if any(not isinstance(name, str) or not name or name != name.strip() for name in self.variables):
+        if any(
+            not isinstance(name, str) or not name or name != name.strip()
+            for name in self.variables
+        ):
             raise QUBOValidationError("Ising variable names must be non-empty trimmed strings")
         if len(self.fields) != len(self.variables):
             raise QUBOValidationError("Ising fields must match the variable count")
         for value in (*self.fields, self.offset):
-            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-                raise QUBOValidationError("Ising coefficients and offset must be finite real numbers")
+            invalid = isinstance(value, bool) or not isinstance(value, (int, float))
+            if not invalid:
+                try:
+                    invalid = not math.isfinite(float(value))
+                except OverflowError:
+                    invalid = True
+            if invalid:
+                raise QUBOValidationError(
+                    "Ising coefficients and offset must be finite real numbers"
+                )
         known = set(self.variables)
         seen: set[tuple[str, str]] = set()
         for term in self.couplings:
@@ -36,9 +47,21 @@ class IsingModel:
                 raise QUBOValidationError("each Ising coupling must be a (name, name, value) tuple")
             left, right, coefficient = term
             if left not in known or right not in known or left == right:
-                raise QUBOValidationError("Ising couplings must reference two distinct known variables")
-            if isinstance(coefficient, bool) or not isinstance(coefficient, (int, float)) or not math.isfinite(coefficient):
-                raise QUBOValidationError("Ising coupling coefficients must be finite real numbers")
+                raise QUBOValidationError(
+                    "Ising couplings must reference two distinct known variables"
+                )
+            invalid = isinstance(coefficient, bool) or not isinstance(
+                coefficient, (int, float)
+            )
+            if not invalid:
+                try:
+                    invalid = not math.isfinite(float(coefficient))
+                except OverflowError:
+                    invalid = True
+            if invalid:
+                raise QUBOValidationError(
+                    "Ising coupling coefficients must be finite real numbers"
+                )
             pair = tuple(sorted((left, right)))
             if pair in seen:
                 raise QUBOValidationError("Ising couplings must not contain duplicate pairs")
@@ -55,7 +78,9 @@ class IsingModel:
             if isinstance(bits, (bytes,)) or not isinstance(bits, Sequence):
                 raise QUBOValidationError("bits must be a bitstring or a binary sequence")
             normalized = tuple(bits)
-            if len(normalized) != len(self.variables) or any(bit not in (0, 1, False, True) for bit in normalized):
+            if len(normalized) != len(self.variables) or any(
+                bit not in (0, 1, False, True) for bit in normalized
+            ):
                 raise QUBOValidationError("bits must contain one binary value per variable")
             normalized = tuple(int(bit) for bit in normalized)
         return tuple(1 - 2 * bit for bit in normalized)
