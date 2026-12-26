@@ -17,9 +17,13 @@ def _is_loopback(host: str) -> bool:
         return False
 
 
-def run(host: str = "127.0.0.1", port: int = 8000) -> None:
+def run(host: str | None = None, port: int | None = None) -> None:
     """Run QCORE, requiring a strong bearer token for non-loopback binds."""
 
+    host = host or os.environ.get("QCORE_HOST", "127.0.0.1")
+    port = port or int(os.environ.get("QCORE_PORT", "8000"))
+    if not 1 <= port <= 65_535:
+        raise SystemExit("QCORE_PORT must be between 1 and 65535")
     token = os.environ.get("QCORE_API_TOKEN")
     if token and len(token) < 32:
         raise SystemExit("QCORE_API_TOKEN must contain at least 32 characters")
