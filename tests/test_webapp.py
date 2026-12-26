@@ -58,6 +58,25 @@ def test_validate_and_convert_endpoints(tmp_path) -> None:
         assert len(converted.json()["model"]["fields"]) == 2
 
 
+def test_solver_job_limit_returns_retryable_response(tmp_path) -> None:
+    application = create_app(
+        database_path=tmp_path / "limited.sqlite3",
+        max_concurrent_jobs=1,
+    )
+    with TestClient(application, base_url="http://127.0.0.1") as client:
+        assert client.get("/api/v1/health").json()["max_concurrent_jobs"] == 1
+        assert application.state.solver_slots.acquire(blocking=False)
+        try:
+            response = client.post(
+                "/api/v1/solve",
+                json={"problem": PROBLEM, "algorithm": "exact"},
+            )
+        finally:
+            application.state.solver_slots.release()
+
+        assert response.status_code == 429
+        assert response.headers["Retry-After"] == "2"
+
 def test_solve_persists_complete_experiment_and_delete(tmp_path) -> None:
     with make_client(tmp_path) as client:
         response = client.post(
