@@ -2,9 +2,6 @@
 
 ## Current status
 
-
-## Current status
-
 **QCORE 0.3.0 browser application implementation is on the development branch; latest-head CI and container build are pending.**
 
 ## Completed in 0.3 application layer
