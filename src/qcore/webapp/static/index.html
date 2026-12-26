@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131b">
+  <meta name="description" content="QCORE Research Workbench: build, solve, sample, benchmark, and archive reproducible QUBO experiments.">
+  <title>QCORE Research Workbench</title>
+  <link rel="stylesheet" href="/assets/app.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="QCORE home">
+        <span class="brand-mark">Q</span>
+        <span><strong>QCORE</strong><small>RESEARCH WORKBENCH</small></span>
+      </a>
+      <div class="nav-label">WORKSPACE</div>
+      <nav class="navigation" aria-label="Main navigation">
+        <button class="nav-link active" type="button" data-view="workspace"><span class="nav-icon">⌘</span> Experiment lab</button>
+        <button class="nav-link" type="button" data-view="experiments"><span class="nav-icon">▤</span> Experiment library <span class="nav-count" id="experiment-count">0</span></button>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="scope-card">
+        <span class="scope-dot"></span>
+        <div><strong>Local research mode</strong><small>Runs on this machine</small></div>
+      </div>
+      <div class="sidebar-footer">QCORE <span id="app-version">0.3.0</span><br><small>Classical QUBO &amp; QAOA simulation</small></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumbs"><span>QCORE</span><b>/</b><strong id="page-title">Experiment lab</strong></div>
+        <div class="top-actions">
+          <span class="status-pill"><span class="status-dot" id="health-dot"></span><span id="health-label">Connecting</span></span>
+          <a class="text-link" href="/api/docs" target="_blank" rel="noreferrer">API reference ↗</a>
+        </div>
+      </header>
+
+      <section class="token-panel" id="token-panel" hidden aria-labelledby="token-title">
+        <div>
+          <strong id="token-title">API access token required</strong>
+          <p>This server is configured for protected access. The token stays in this browser tab's session storage.</p>
+        </div>
+        <label class="token-entry"><span class="sr-only">Bearer token</span><input id="token-input" type="password" autocomplete="off" placeholder="Paste QCORE_API_TOKEN"></label>
+        <button class="button button-primary button-small" id="connect-token" type="button">Connect</button>
+      </section>
+
+      <section id="workspace-view" class="view">
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">OPTIMIZATION STUDIO <span class="eyebrow-line"></span></div>
+            <h1>Experiment lab</h1>
+            <p>Define a binary optimization problem, run a solver, and preserve the complete research record.</p>
+          </div>
+          <div class="heading-note"><span class="note-symbol">i</span><span>QAOA runs are ideal classical statevector simulations, not quantum hardware jobs.</span></div>
+        </div>
+
+        <div class="workspace-grid">
+          <section class="panel problem-panel" aria-labelledby="problem-title">
+            <div class="panel-header">
+              <div><div class="section-kicker">01 / INPUT</div><h2 id="problem-title">Problem definition</h2></div>
+              <button class="quiet-button" id="load-example" type="button">Load example ↺</button>
+            </div>
+            <div class="field-row">
+              <label for="experiment-name">Experiment name <span class="optional">OPTIONAL</span></label>
+              <input id="experiment-name" type="text" maxlength="120" placeholder="e.g. Triangle MaxCut baseline">
+            </div>
+            <div class="editor-heading"><label for="problem-json">QUBO model <span class="required">JSON</span></label><span class="editor-hint">UTF-8 · max 5 MiB</span></div>
+            <div class="editor-wrap">
+              <div class="editor-gutter" aria-hidden="true">JSON</div>
+              <textarea id="problem-json" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="QUBO JSON problem document"></textarea>
+            </div>
+            <div class="problem-actions">
+              <button class="button button-secondary" id="validate-button" type="button"><span>✓</span> Validate model</button>
+              <button class="button button-secondary" id="convert-button" type="button"><span>⇄</span> Convert to Ising</button>
+            </div>
+            <div class="inline-feedback" id="input-feedback" role="status" aria-live="polite">Ready for a QUBO model.</div>
+          </section>
+
+          <section class="panel run-panel" aria-labelledby="run-title">
+            <div class="panel-header">
+              <div><div class="section-kicker">02 / EXECUTION</div><h2 id="run-title">Solver configuration</h2></div>
+              <span class="config-chip">BOUNDED RUN</span>
+            </div>
+            <div class="field-row">
+              <label for="algorithm">Optimization method</label>
+              <select id="algorithm">
+                <option value="exact">Exact enumeration</option>
+                <option value="anneal">Simulated annealing</option>
+                <option value="qaoa">QAOA statevector</option>
+              </select>
+            </div>
+            <div class="config-fields" id="exact-fields">
+              <div class="field-row">
+                <label for="max-variables">Maximum exact variables</label>
+                <input id="max-variables" type="number" min="1" max="22" value="20">
+                <small>Exhaustive search evaluates 2ⁿ assignments.</small>
+              </div>
+            </div>
+            <div class="config-fields" id="anneal-fields" hidden>
+              <div class="field-row">
+                <label for="iterations">Iterations</label><input id="iterations" type="number" min="1" max="1000000" value="10000">
+              </div>
+              <div class="two-fields">
+                <div class="field-row"><label for="start-temperature">Start temperature</label><input id="start-temperature" type="number" min="0.000001" step="any" value="5"></div>
+                <div class="field-row"><label for="end-temperature">End temperature</label><input id="end-temperature" type="number" min="0.000001" step="any" value="0.01"></div>
+              </div>
+            </div>
+            <div class="config-fields" id="qaoa-fields" hidden>
+              <div class="two-fields">
+                <div class="field-row"><label for="depth">Circuit depth</label><input id="depth" type="number" min="1" max="5" value="1"></div>
+                <div class="field-row"><label for="search-steps">Search steps</label><input id="search-steps" type="number" min="1" max="128" value="32"></div>
+              </div>
+              <div class="field-row"><label for="max-qubits">Maximum qubits</label><input id="max-qubits" type="number" min="1" max="14" value="14"></div>
+            </div>
+            <div class="field-row">
+              <label for="seed">Random seed</label>
+              <input id="seed" type="number" value="7" step="1">
+              <small>Fixed seeds make stochastic runs reproducible.</small>
+            </div>
+            <div class="run-actions">
+              <button class="button button-primary run-button" id="run-button" type="button"><span>▶</span> Run optimization</button>
+              <button class="button button-secondary" id="benchmark-button" type="button">Benchmark</button>
+            </div>
+            <div class="run-footnote"><span class="lock-symbol">⌑</span> Runs are bounded and saved to the local experiment library.</div>
+          </section>
+        </div>
+
+        <section class="panel results-panel" aria-labelledby="results-title">
+          <div class="panel-header">
+            <div><div class="section-kicker">03 / RESULTS</div><h2 id="results-title">Run output</h2></div>
+            <span class="result-state" id="result-state">AWAITING RUN</span>
+          </div>
+          <div class="empty-results" id="empty-results">
+            <div class="empty-icon">⌁</div>
+            <strong>No experiment output yet</strong>
+            <p>Validate your QUBO model, choose a solver, and run an experiment.</p>
+          </div>
+          <div id="result-content" hidden>
+            <div class="metric-grid" id="metric-grid"></div>
+            <div class="result-toolbar">
+              <strong>Complete result payload</strong>
+              <button class="quiet-button" id="copy-result" type="button">Copy JSON ⧉</button>
+            </div>
+            <pre class="result-json" id="result-json" tabindex="0"></pre>
+          </div>
+        </section>
+      </section>
+
+      <section id="experiments-view" class="view" hidden>
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">RESEARCH RECORDS <span class="eyebrow-line"></span></div>
+            <h1>Experiment library</h1>
+            <p>Browse saved inputs, parameters, outputs, checksums, and execution metadata.</p>
+          </div>
+          <button class="button button-secondary" id="refresh-experiments" type="button">↻ Refresh library</button>
+        </div>
+        <section class="panel library-panel">
+          <div class="library-toolbar">
+            <div><strong>Saved experiments</strong><small id="library-description">Loading records…</small></div>
+            <label class="filter-label">Filter <select id="algorithm-filter"><option value="">All methods</option><option value="exact">Exact</option><option value="anneal">Annealing</option><option value="qaoa">QAOA</option><option value="benchmark">Benchmark</option><option value="sample">Sampling</option></select></label>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>EXPERIMENT</th><th>METHOD</th><th>CREATED</th><th>RUNTIME</th><th>RESULT</th><th>ACTIONS</th></tr></thead>
+              <tbody id="experiment-rows"><tr><td colspan="6" class="table-empty">No records loaded.</td></tr></tbody>
+            </table>
+          </div>
+          <div class="pagination"><span id="pagination-label">—</span><div><button class="button button-secondary button-small" id="previous-page" type="button" disabled>Previous</button><button class="button button-secondary button-small" id="next-page" type="button" disabled>Next</button></div></div>
+        </section>
+        <section class="panel experiment-detail" id="experiment-detail" hidden>
+          <div class="panel-header"><div><div class="section-kicker">ARCHIVED RECORD</div><h2 id="detail-title">Experiment</h2></div><button class="quiet-button" id="close-detail" type="button">Close ×</button></div>
+          <div class="detail-meta" id="detail-meta"></div>
+          <div class="result-toolbar"><strong>Saved input and output</strong><button class="quiet-button" id="load-experiment" type="button">Load into lab ↗</button></div>
+          <pre class="result-json" id="detail-json" tabindex="0"></pre>
+        </section>
+      </section>
+
+      <footer class="app-footer">
+        <span>QCORE Research Workbench</span>
+        <span>Reproducibility first · Hardware execution not enabled</span>
+      </footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
