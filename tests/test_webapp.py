@@ -192,7 +192,10 @@ def test_bearer_token_protects_api_and_docs_are_discoverable(tmp_path) -> None:
     ) as client:
         assert client.get("/api/v1/health").json()["authentication_required"] is True
         assert client.get("/api/v1/experiments").status_code == 401
-        assert client.get("/api/v1/experiments", headers={"Authorization": "Bearer wrong"}).status_code == 401
+        rejected = client.get(
+            "/api/v1/experiments", headers={"Authorization": "Bearer wrong"}
+        )
+        assert rejected.status_code == 401
         assert client.get(
             "/api/v1/experiments",
             headers={"Authorization": f"Bearer {token}"},
