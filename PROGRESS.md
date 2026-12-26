@@ -2,7 +2,7 @@
 
 ## Current status
 
-**0.2.0 advanced research implementation is on main. The latest recorded Actions run (#16, 2026-12-24) failed during Ruff linting in all four Python versions; test, build, and CLI steps were skipped.
+**0.2.0 advanced research implementation is on main. The latest recorded Actions run (#16, 2026-12-24) failed during Ruff linting in all four Python versions; test, build, and CLI steps were skipped.**
 
 ## Completed in 0.2
 
