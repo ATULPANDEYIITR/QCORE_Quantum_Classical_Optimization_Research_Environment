@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes are applied to the latest version on the default branch. This repository is currently at the initial 0.1.x research release.
+Security fixes are applied to the latest version on the default branch. The current maintained development line is QCORE 0.2.x.
 
 ## Reporting a vulnerability
 
