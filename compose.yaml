@@ -12,6 +12,7 @@ services:
       QCORE_HOST: 0.0.0.0
       QCORE_PORT: 8000
       QCORE_ALLOWED_HOSTS: 127.0.0.1,localhost
+      QCORE_MAX_CONCURRENT_JOBS: 1
     ports:
       - "127.0.0.1:${QCORE_PORT:-8000}:8000"
     volumes:
