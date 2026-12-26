@@ -7,7 +7,7 @@ QCORE keeps the optimization model independent of the solving strategy. A single
 ## Data flow
 
 1. The CLI reads a UTF-8 JSON problem document.
-2. QUBO.from_dict validates variable names, term arity, declared references, coefficient types, and finite values.
+2. The file reader performs a bounded 5 MiB read, strict UTF-8 decoding, duplicate-key rejection, and standard-JSON numeric-token validation. QUBO.from_dict then validates variable names, term arity, declared references, coefficient types, and finite values.
 3. Problem builders can construct canonical QUBOs directly from graph, partition, cardinality, and knapsack inputs.
 4. Optional Ising conversion maps bits to spins and carries the additive constant explicitly.
 5. A solver or experiment runner consumes the model and returns serializable data.
