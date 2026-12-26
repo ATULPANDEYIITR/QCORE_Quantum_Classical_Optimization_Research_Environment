@@ -201,7 +201,7 @@ async function runBenchmark() {
       body: JSON.stringify({
         problem: parsedProblem(),
         name: `${$("experiment-name").value.trim() || "QUBO"} benchmark`,
-        repeats: 3,
+        repeats: numeric("benchmark-repeats"),
         seed: numeric("seed"),
         iterations: numeric("iterations"),
         include_qaoa: $("algorithm").value === "qaoa",
@@ -304,9 +304,40 @@ async function deleteExperiment(id) {
 }
 
 function loadSelectedExperiment() {
-  if (!state.selectedExperiment) return;
-  $("problem-json").value = JSON.stringify(state.selectedExperiment.problem, null, 2);
-  $("experiment-name").value = `${state.selectedExperiment.name} (re-run)`;
+  const item = state.selectedExperiment;
+  if (!item) return;
+  $("problem-json").value = JSON.stringify(item.problem, null, 2);
+  $("experiment-name").value = `${item.name} (re-run)`;
+
+  const config = item.configuration || {};
+  let selectedAlgorithm = item.algorithm;
+  if (selectedAlgorithm === "sample") selectedAlgorithm = "qaoa";
+  if (selectedAlgorithm === "benchmark") {
+    selectedAlgorithm = config.include_qaoa ? "qaoa" : "anneal";
+  }
+  if (["exact", "anneal", "qaoa"].includes(selectedAlgorithm)) {
+    $("algorithm").value = selectedAlgorithm;
+    selectAlgorithm();
+  }
+
+  const fieldMap = {
+    seed: "seed",
+    max_variables: "max-variables",
+    iterations: "iterations",
+    start_temperature: "start-temperature",
+    end_temperature: "end-temperature",
+    depth: "depth",
+    search_steps: "search-steps",
+    max_qubits: "max-qubits",
+    repeats: "benchmark-repeats",
+    shots: "shots"
+  };
+  for (const [key, id] of Object.entries(fieldMap)) {
+    if (config[key] !== undefined && $(id)) $(id).value = String(config[key]);
+  }
+  if (Array.isArray(config.gammas)) $("gammas").value = config.gammas.join(", ");
+  if (Array.isArray(config.betas)) $("betas").value = config.betas.join(", ");
+
   switchView("workspace");
   validateModel();
 }
