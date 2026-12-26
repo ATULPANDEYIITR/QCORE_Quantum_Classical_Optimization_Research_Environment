@@ -1,6 +1,6 @@
 # QCORE — Quantum-Classical Optimization Research Environment
 
-QCORE is a reproducible Python research toolkit for quadratic unconstrained binary optimization (QUBO). It provides classical baselines, combinatorial-problem encoders, exact QUBO/Ising conversion, a small-instance Quantum Approximate Optimization Algorithm (QAOA) statevector simulator, finite-shot sampling, and repeatable solver experiments.
+QCORE is a reproducible Python research toolkit and local browser workbench for quadratic unconstrained binary optimization (QUBO). It provides classical baselines, combinatorial-problem encoders, exact QUBO/Ising conversion, a small-instance Quantum Approximate Optimization Algorithm (QAOA) statevector simulator, finite-shot sampling, repeatable solver experiments, a versioned API, and a persistent experiment library.
 
 > **Research scope:** QAOA is simulated classically with a statevector. QCORE does not submit circuits to quantum hardware, model physical noise, or claim quantum advantage. Statevector memory grows exponentially with the number of variables; use it only for small experiments.
 
@@ -15,12 +15,15 @@ QCORE is a reproducible Python research toolkit for quadratic unconstrained bina
 - Reproducible finite-shot sampling from the QAOA statevector probability distribution.
 - Multi-run solver benchmarking with measured runtimes and exact optimality gaps when feasible.
 - JSON CLI, Python API, automated tests, and Python 3.10–3.13 GitHub Actions CI.
+- Optional responsive browser workspace with model validation, solver execution, finite-shot sampling, benchmarking, Ising conversion, and archived experiment records.
+- Versioned FastAPI endpoints, SQLite persistence, bearer-token protection for non-loopback binds, Docker image, and Docker Compose deployment.
 
 ## Requirements and installation
 
 - Python 3.10 or newer.
-- No third-party runtime dependencies.
-- Development dependencies: pytest, Ruff, and build.
+- Core solver: no third-party runtime dependencies.
+- Optional browser app: FastAPI and Uvicorn.
+- Development dependencies: pytest, Ruff, build, and HTTPX.
 
     git clone https://github.com/ATULPANDEYIITR/QCORE_Quantum_Classical_Optimization_Research_Environment.git
     cd QCORE_Quantum_Classical_Optimization_Research_Environment
@@ -37,7 +40,7 @@ Activate the environment:
 Install the package and developer tools:
 
     python -m pip install --upgrade pip
-    python -m pip install -e ".[dev]"
+    python -m pip install -e ".[dev,app]"
 
 ## Quick start
 
@@ -76,6 +79,12 @@ Include QAOA parameter search in the benchmark:
 Run the end-to-end advanced research example:
 
     python examples/advanced_experiments.py
+
+Launch the browser research workbench:
+
+    qcore serve
+
+Open http://127.0.0.1:8000. The browser app is optional and the default server binds only to loopback. See docs/app-user-guide.md for the workflows and docs/deployment.md for Docker deployment.
 
 Successful CLI commands print JSON to standard output. Invalid files, malformed models, and invalid solver settings produce an explanatory message on standard error and a non-zero exit code.
 
@@ -223,9 +232,13 @@ The default benchmark exact-reference limit is 18 variables, capped at 22 by the
 
 The GitHub Actions workflow runs linting, tests, package builds, and CLI smoke tests on Python 3.10, 3.11, 3.12, and 3.13.
 
-## Configuration and deployment
+## Browser application and API
 
-QCORE has no required environment variables, API keys, database, or external service. Solver settings are passed explicitly through Python arguments or CLI flags. QCORE is a Python package and command-line research tool; there is no hosted web service or deployment URL in this repository.
+The optional QCORE Research Workbench provides a responsive browser interface for defining QUBO models, validating inputs, running exact/annealing/QAOA optimization, sampling finite-shot QAOA distributions, benchmarking, converting to Ising, and browsing persisted experiments. Every solver and sampling run is automatically archived in SQLite with its canonical problem, SHA-256 fingerprint, parameters, full result, runtime, and environment versions.
+
+Install the optional application with `python -m pip install -e ".[app]"` and start it with `qcore serve`. The default bind is `127.0.0.1`. Non-loopback binds are refused unless `QCORE_API_TOKEN` contains a random token of at least 32 characters. API documentation is available at `/api/docs`; endpoint details are in docs/api.md.
+
+The Docker deployment publishes only to host loopback by default and persists records in a named volume. See docs/deployment.md and docs/security.md. QCORE does not provide a hosted public endpoint, user accounts, role-based access control, or a multi-tenant service in this release.
 
 ## Architecture
 
@@ -237,12 +250,15 @@ QCORE has no required environment variables, API keys, database, or external ser
 - src/qcore/qaoa.py — statevector simulation and parameter search.
 - src/qcore/sampling.py — finite-shot classical sampling.
 - src/qcore/benchmark.py — repeated solver experiments and summaries.
-- src/qcore/cli.py — JSON-oriented command-line interface.
-- tests/ — model, formulation, solver, sampling, benchmark, and CLI regression coverage.
+- src/qcore/cli.py — JSON-oriented command-line interface and `serve` command.
+- src/qcore/webapp/app.py — versioned API and browser-workbench application factory.
+- src/qcore/webapp/database.py — SQLite experiment registry.
+- src/qcore/webapp/static/ — responsive browser interface.
+- tests/ — model, formulation, solver, sampling, benchmark, CLI, API, persistence, and authorization regression coverage.
 
 ## Troubleshooting
 
-- qcore is not found: activate the virtual environment and run python -m pip install -e ".[dev]"; alternatively use python -m qcore.
+- qcore is not found: activate the virtual environment and run python -m pip install -e ".[dev,app]"; alternatively use python -m qcore.
 - Invalid JSON or model error: check that the input is UTF-8 JSON with exactly variables and terms, and that each term refers to declared variables.
 - Exact solver size error: exact enumeration is exponential. Use simulated annealing or reduce the model.
 - QAOA statevector size error: reduce the variable count or use a classical solver.
@@ -253,4 +269,4 @@ QCORE has no required environment variables, API keys, database, or external ser
 
 Record the exact QUBO document, content hash, QCORE revision, Python version, solver, parameters, random seed, size limits, and all raw results. Compare heuristic solutions with exact optima whenever feasible. Distinguish best observed assignment energies from expected QAOA energies. Do not report local statevector samples as physical device measurements or evidence of quantum speedup.
 
-See CHANGELOG.md, PLAN.md, PROGRESS.md, and SECURITY.md.
+See docs/app-user-guide.md, docs/api.md, docs/deployment.md, docs/security.md, CHANGELOG.md, PLAN.md, PROGRESS.md, and SECURITY.md.
